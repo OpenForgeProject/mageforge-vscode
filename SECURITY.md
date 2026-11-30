@@ -4,11 +4,10 @@
 
 The following table shows which versions of **MageForge for VS Code** currently receive security updates.
 
-| Version | Supported          | Notes                                        |
-| ------- | ------------------ | -------------------------------------------- |
-| 0.4.x   | :white_check_mark: | Current release line                         |
-| 0.3.x   | :x:                | No longer supported; please upgrade to 0.4.x |
-| < 0.3.0 | :x:                | No longer supported                          |
+| Version | Supported          | Notes                                         |
+| ------- | ------------------ | --------------------------------------------- |
+| 0.10.x  | :white_check_mark: | Current release line                          |
+| < 0.10  | :x:                | No longer supported; please upgrade to 0.10.x |
 
 We generally support the latest minor release of the current major version. When a new version is published, the previous release line stops receiving security updates after a short grace period. Users are encouraged to keep the extension up to date through the VS Code Marketplace.
 

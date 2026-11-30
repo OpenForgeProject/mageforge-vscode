@@ -1,6 +1,7 @@
 import * as vscode from 'vscode';
 import { getMagentoRoot, getExecutionEnvironment } from './magento';
 import { isAllowedExternalUrl } from './url';
+import { escapeHtml, escapeHtmlAttribute, getNonce } from './utils';
 import * as fs from 'node:fs';
 import * as path from 'node:path';
 
@@ -1004,21 +1005,4 @@ const LEGACY_TABLER_ICON_ALIASES: Record<string, string> = {
 function resolveTablerIcon(icon: string): string {
     const sanitized = icon.replace(/[^a-zA-Z0-9_-]/g, '');
     return LEGACY_TABLER_ICON_ALIASES[sanitized] ?? sanitized;
-}
-
-function escapeHtml(text: string): string {
-    return text.replace(/&/g, '&amp;').replace(/</g, '&lt;').replace(/>/g, '&gt;');
-}
-
-function escapeHtmlAttribute(text: string): string {
-    return escapeHtml(text).replace(/"/g, '&quot;').replace(/'/g, '&#39;');
-}
-
-function getNonce(): string {
-    const chars = 'ABCDEFGHIJKLMNOPQRSTUVWXYZabcdefghijklmnopqrstuvwxyz0123456789';
-    let nonce = '';
-    for (let i = 0; i < 32; i++) {
-        nonce += chars.charAt(Math.floor(Math.random() * chars.length));
-    }
-    return nonce;
 }

@@ -17,34 +17,35 @@ The official VS Code integration for [MageForge](https://github.com/OpenForgePro
 
 MageForge adds a dedicated **MageForge** activity bar to VS Code that surfaces the most common [MageForge CLI](https://github.com/OpenForgeProject/mageforge) commands without leaving the editor.
 
-- **Welcome view** – quick access to commands and helpful resources.
-- **Commands view** – run MageForge CLI commands with a single click:
+- **Welcome view** – quick access to customizable commands (drag-and-drop, add/remove), CLI update status, and helpful resources.
+- **Commands view** – dynamically lists available MageForge CLI commands and runs them with a single click:
     - Theme: Build, Watch, Clean, List, Inspector
     - Hyvä: Tokens, Compatibility Check
     - Template: Override
     - Dependencies: Update
     - System: Check, Version
-- **Themes view** – browse installed Magento themes (frontend/adminhtml), build, watch, or clean a theme via the context menu, and refresh the list.
+- **Themes view** – browse installed Magento themes (frontend/adminhtml), build, watch, or clean a theme via inline actions or the context menu, and refresh the list.
 - **Template override** – right-click any template file in the Explorer and choose **MageForge > Override File…** to copy it into a selected theme.
 - **Integrated terminal output** – commands run in named VS Code terminals inside your Magento root directory.
-- **DDEV aware** – automatically runs `bin/magento` through DDEV when a `.ddev` directory is detected, or force it via settings.
+- **Container & local PHP aware** – automatically runs `bin/magento` through DDEV, Docker Compose, Lando, or local PHP when detected, or configure it explicitly via settings.
 
 ## Requirements
 
 - VS Code `^1.125.0`
 - A Magento 2 workspace with [MageForge](https://github.com/OpenForgeProject/mageforge) installed
-- PHP available on your system (or via DDEV)
+- PHP available locally or via DDEV, Docker Compose, or Lando
 
 ## Configuration
 
 The extension contributes the following settings under the `mageforge.` prefix:
 
-| Setting                          | Default  | Description                                                                                    |
-| -------------------------------- | -------- | ---------------------------------------------------------------------------------------------- |
-| `mageforge.magentoRootPath`      | `""`     | Path to the Magento root directory (contains `bin/magento`). Defaults to the workspace folder. |
-| `mageforge.phpExecution`         | `"auto"` | How to execute PHP commands: `auto`, `ddev`, `docker-compose`, `lando`, or `local`.            |
-| `mageforge.dockerComposeService` | `"php"`  | Docker Compose service name for PHP commands.                                                  |
-| `mageforge.phpBinary`            | `"php"`  | PHP binary for local execution. Can be a full command for custom setups.                       |
+| Setting                          | Default     | Description                                                                                                               |
+| -------------------------------- | ----------- | ------------------------------------------------------------------------------------------------------------------------- |
+| `mageforge.magentoRootPath`      | `""`        | Path to the Magento root directory (contains `bin/magento`). Supports relative paths; defaults to the workspace folder.   |
+| `mageforge.phpExecution`         | `"auto"`    | How to execute PHP commands: `auto`, `ddev`, `docker-compose`, `lando`, or `local`.                                       |
+| `mageforge.dockerComposeService` | `"php"`     | Docker Compose service name for PHP commands.                                                                             |
+| `mageforge.phpBinary`            | `"php"`     | PHP binary for local execution. Can be a full command for custom setups.                                                  |
+| `mageforge.quickActions`         | _(presets)_ | Customizable quick action buttons shown in the Welcome view (`mageforge.*` commands or `https:` links with Tabler icons). |
 
 ## Development
 

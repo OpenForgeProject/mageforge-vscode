@@ -2,6 +2,7 @@ import * as vscode from 'vscode';
 import * as fs from 'node:fs';
 import * as path from 'node:path';
 import { isAllowedExternalUrl } from './url';
+import { escapeHtml, escapeHtmlAttribute, getNonce } from './utils';
 
 const CHANGELOG_URL = 'https://github.com/OpenForgeProject/mageforge-vscode/blob/main/CHANGELOG.md';
 
@@ -74,7 +75,7 @@ export class ChangelogViewProvider {
         const marketplaceUrl =
             'https://marketplace.visualstudio.com/items?itemName=OpenForgeProject.mageforge';
         const badgeHtml = subtitle
-            ? `<span class="badge-new">New Extension Release ${this.escapeHtml(subtitle)}</span>`
+            ? `<span class="badge-new">New Extension Release ${escapeHtml(subtitle)}</span>`
             : `<span class="badge-new">Extension Changelog</span>`;
         return /* html */ `<!DOCTYPE html>
 <html lang="en">
@@ -425,13 +426,13 @@ export class ChangelogViewProvider {
      * "Latest" badge on the first release block.
      */
     private markdownToHtml(markdown: string): string {
-        let html = this.escapeHtml(markdown);
+        let html = escapeHtml(markdown);
 
         // Convert fenced code blocks first, before escaping is applied again.
         const codeBlocks: string[] = [];
         html = html.replace(/```[\s\S]*?```/g, (match) => {
             const code = match.replace(/```(\w*)\n?/, '').replace(/```$/, '');
-            codeBlocks.push(`<pre><code>${this.escapeHtml(code.trim())}</code></pre>`);
+            codeBlocks.push(`<pre><code>${escapeHtml(code.trim())}</code></pre>`);
             return `\u0000CODEBLOCK${codeBlocks.length - 1}\u0000`;
         });
 
@@ -441,7 +442,7 @@ export class ChangelogViewProvider {
         // Links [text](url) — allow only safe external URLs
         html = html.replace(/\[([^\]]+)\]\(([^)]+)\)/g, (_match, text: string, url: string) => {
             return isAllowedExternalUrl(url)
-                ? `<a href="${this.escapeHtmlAttribute(url)}">${text}</a>`
+                ? `<a href="${escapeHtmlAttribute(url)}">${text}</a>`
                 : text;
         });
 
@@ -472,14 +473,14 @@ export class ChangelogViewProvider {
             if (anchorMatch) {
                 const [, rawUrl, version] = anchorMatch;
                 heading = isAllowedExternalUrl(rawUrl)
-                    ? `<a href="${this.escapeHtmlAttribute(rawUrl)}">${version}</a>`
+                    ? `<a href="${escapeHtmlAttribute(rawUrl)}">${version}</a>`
                     : version;
             } else {
                 const version = headingMatch ? headingMatch[1] : 'Release';
                 const compareUrl = headingMatch?.[2];
                 heading =
                     compareUrl && isAllowedExternalUrl(compareUrl)
-                        ? `<a href="${this.escapeHtmlAttribute(compareUrl)}">${version}</a>`
+                        ? `<a href="${escapeHtmlAttribute(compareUrl)}">${version}</a>`
                         : version;
             }
 
@@ -526,14 +527,6 @@ export class ChangelogViewProvider {
             }
             return `<h3>${title}</h3>`;
         });
-    }
-
-    private escapeHtml(text: string): string {
-        return text.replace(/&/g, '&amp;').replace(/</g, '&lt;').replace(/>/g, '&gt;');
-    }
-
-    private escapeHtmlAttribute(text: string): string {
-        return this.escapeHtml(text).replace(/"/g, '&quot;').replace(/'/g, '&#39;');
     }
 
     private categoryHeader(title: string, cssClass: string, icon: string): string {
@@ -623,13 +616,4 @@ export class ChangelogViewProvider {
 
         return items.filter((item) => item.length > 0);
     }
-}
-
-function getNonce(): string {
-    let text = '';
-    const possible = 'ABCDEFGHIJKLMNOPQRSTUVWXYZabcdefghijklmnopqrstuvwxyz0123456789';
-    for (let i = 0; i < 32; i++) {
-        text += possible.charAt(Math.floor(Math.random() * possible.length));
-    }
-    return text;
 }
