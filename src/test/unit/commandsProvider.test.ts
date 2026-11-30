@@ -41,7 +41,11 @@ suite('commandsProvider.ts unit tests', () => {
 
             const themeCommands = MAGEFORGE_COMMANDS.filter((cmd) => cmd.acceptsThemes);
             const ids = themeCommands.map((cmd) => cmd.id);
-            assert.deepStrictEqual(ids.sort(), ['mageforge.theme.build', 'mageforge.theme.watch']);
+            assert.deepStrictEqual(ids.sort(), [
+                'mageforge.theme.build',
+                'mageforge.theme.clean',
+                'mageforge.theme.watch',
+            ]);
         });
 
         test('watch command is marked as watch', () => {

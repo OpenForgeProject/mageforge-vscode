@@ -37,6 +37,7 @@ export const MAGEFORGE_COMMANDS: MageforgeCommand[] = [
         description: 'mageforge:theme:clean',
         cliCommand: 'mageforge:theme:clean',
         icon: 'trash',
+        acceptsThemes: true,
     },
     {
         id: 'mageforge.theme.list',
