@@ -84,6 +84,18 @@ suite('magento.ts unit tests', () => {
             });
             assert.strictEqual(moduleUnderTest.getMagentoRoot(), root);
         });
+
+        test('resolves relative magentoRootPath against the workspace folder', () => {
+            const nestedRoot = path.join(sandbox, 'apps', 'magento');
+            fs.mkdirSync(path.join(nestedRoot, 'bin', 'magento'), { recursive: true });
+            moduleUnderTest = loadModule({
+                'mageforge.magentoRootPath': 'apps/magento',
+                'workspace.workspaceFolders': [
+                    { uri: { fsPath: sandbox }, name: 'monorepo', index: 0 },
+                ],
+            });
+            assert.strictEqual(moduleUnderTest.getMagentoRoot(), nestedRoot);
+        });
     });
 
     suite('getExecutionEnvironment', () => {

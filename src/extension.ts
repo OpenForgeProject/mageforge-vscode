@@ -322,6 +322,17 @@ export async function overrideFile(
         return;
     }
 
+    // Use a POSIX-normalized path relative to the Magento root so the command
+    // works on Windows hosts and inside Linux containers (ddev, docker-compose, lando).
+    const rawRelativePath = path.relative(magentoRoot, uri.fsPath);
+    if (!rawRelativePath || rawRelativePath.startsWith('..') || path.isAbsolute(rawRelativePath)) {
+        void vscode.window.showErrorMessage(
+            'MageForge: Selected file must be inside the Magento root directory.',
+        );
+        return;
+    }
+    const relativeTemplatePath = rawRelativePath.split(path.sep).join('/');
+
     // Pick the target theme (frontend themes only make sense for overrides).
     const themes = await themesProvider.getThemeCodes();
     const theme = await vscode.window.showQuickPick(themes, {
@@ -332,10 +343,6 @@ export async function overrideFile(
         return;
     }
 
-    // Use a path relative to the Magento root so the command works inside
-    // containerized environments (ddev, docker-compose, lando) where the
-    // absolute host path does not exist.
-    const relativeTemplatePath = path.relative(magentoRoot, uri.fsPath);
     const commandLine = buildCommandLine(magentoRoot, 'mageforge:template:override', [
         relativeTemplatePath,
         '--theme',

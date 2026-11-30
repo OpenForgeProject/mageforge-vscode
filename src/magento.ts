@@ -5,13 +5,25 @@ import * as shellQuote from 'shell-quote';
 
 /**
  * Resolve the Magento root directory (contains bin/magento).
- * Falls back to the first workspace folder.
+ * Relative `magentoRootPath` values are resolved against the first workspace folder;
+ * falls back to the first workspace folder when unset.
  */
 export function getMagentoRoot(): string | undefined {
+    const workspaceFolder = vscode.workspace.workspaceFolders?.[0]?.uri.fsPath;
     const configured = vscode.workspace
         .getConfiguration('mageforge')
-        .get<string>('magentoRootPath');
-    const candidate = configured?.trim() || vscode.workspace.workspaceFolders?.[0]?.uri.fsPath;
+        .get<string>('magentoRootPath')
+        ?.trim();
+
+    let candidate: string | undefined;
+    if (configured) {
+        candidate =
+            path.isAbsolute(configured) || !workspaceFolder
+                ? configured
+                : path.resolve(workspaceFolder, configured);
+    } else {
+        candidate = workspaceFolder;
+    }
 
     if (!candidate) {
         return undefined;

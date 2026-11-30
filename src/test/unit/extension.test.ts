@@ -185,7 +185,7 @@ suite('extension.ts unit tests', () => {
     });
 
     suite('overrideFile', () => {
-        test('runs template override for selected file and theme', async () => {
+        test('runs template override for selected file and theme with POSIX relative path', async () => {
             const { overrideFile } = loadExtension(mockMagento);
             const themesProvider = createThemesProvider(['Magento/luma']);
 
@@ -199,16 +199,51 @@ suite('extension.ts unit tests', () => {
 
             try {
                 await overrideFile(
-                    { fsPath: '/path/to/file.phtml', path: '/path/to/file.phtml' } as vscode.Uri,
+                    {
+                        fsPath: '/magento/vendor/magento/module-catalog/view/frontend/templates/file.phtml',
+                        path: '/magento/vendor/magento/module-catalog/view/frontend/templates/file.phtml',
+                    } as vscode.Uri,
                     themesProvider,
                 );
 
                 assert.strictEqual(terminals.length, 1);
                 assert.ok(terminals[0].command.includes('mageforge:template:override'));
-                assert.ok(terminals[0].command.includes('/path/to/file.phtml'));
+                assert.ok(
+                    terminals[0].command.includes(
+                        'vendor/magento/module-catalog/view/frontend/templates/file.phtml',
+                    ),
+                );
                 assert.ok(terminals[0].command.includes('Magento/luma'));
             } finally {
                 mockVscode.window.showQuickPick = originalShowQuickPick;
+            }
+        });
+
+        test('rejects files outside the Magento root directory', async () => {
+            const { overrideFile } = loadExtension(mockMagento);
+            const themesProvider = createThemesProvider(['Magento/luma']);
+            const shownErrors: string[] = [];
+            const mockVscode = vscode as unknown as {
+                window: {
+                    showErrorMessage: (message: string) => Promise<undefined>;
+                };
+            };
+            const originalShowError = mockVscode.window.showErrorMessage;
+            mockVscode.window.showErrorMessage = async (message: string) => {
+                shownErrors.push(message);
+            };
+
+            try {
+                await overrideFile(
+                    { fsPath: '/outside/file.phtml', path: '/outside/file.phtml' } as vscode.Uri,
+                    themesProvider,
+                );
+
+                assert.strictEqual(terminals.length, 0);
+                assert.strictEqual(shownErrors.length, 1);
+                assert.ok(shownErrors[0].includes('inside the Magento root'));
+            } finally {
+                mockVscode.window.showErrorMessage = originalShowError;
             }
         });
 
@@ -226,7 +261,10 @@ suite('extension.ts unit tests', () => {
 
             try {
                 await overrideFile(
-                    { fsPath: '/path/to/file.phtml', path: '/path/to/file.phtml' } as vscode.Uri,
+                    {
+                        fsPath: '/magento/app/design/frontend/file.phtml',
+                        path: '/magento/app/design/frontend/file.phtml',
+                    } as vscode.Uri,
                     themesProvider,
                 );
                 assert.strictEqual(terminals.length, 0);
