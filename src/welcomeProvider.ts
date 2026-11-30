@@ -5,14 +5,14 @@ import { execFile } from 'node:child_process';
 import * as fs from 'node:fs';
 import * as path from 'node:path';
 
-interface QuickAction {
+export interface QuickAction {
     label: string;
     command?: string;
     url?: string;
     icon: string;
 }
 
-const DEFAULT_QUICK_ACTIONS: QuickAction[] = [
+export const DEFAULT_QUICK_ACTIONS: QuickAction[] = [
     { label: 'Build Theme', command: 'mageforge.theme.build', icon: 'hammer' },
     { label: 'Watch Theme', command: 'mageforge.theme.watch', icon: 'eye' },
     { label: 'Inspector', command: 'mageforge.theme.inspector', icon: 'search' },
@@ -30,16 +30,17 @@ const DEFAULT_QUICK_ACTIONS: QuickAction[] = [
 ];
 
 /**
- * Load the user-configured quick actions. Falls back to the default set when
- * the configuration is empty or invalid.
+ * Load the user-configured quick actions. Falls back to the default set only
+ * when the setting is not configured (`undefined`); an explicit empty array
+ * (`[]`) is preserved so users can remove every quick action.
  */
-function getQuickActions(): QuickAction[] {
+export function getQuickActions(): QuickAction[] {
     const config = vscode.workspace
         .getConfiguration('mageforge')
         .get<QuickAction[]>('quickActions');
 
-    if (!Array.isArray(config) || config.length === 0) {
-        return DEFAULT_QUICK_ACTIONS;
+    if (!Array.isArray(config)) {
+        return [...DEFAULT_QUICK_ACTIONS];
     }
 
     return config.filter((action) => isValidQuickAction(action));

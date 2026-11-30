@@ -262,7 +262,8 @@ suite('extension.ts unit tests', () => {
 
             const updatedSettings: { key: string; value: unknown }[] = [];
             vscodeMock.workspace.getConfiguration = () => ({
-                get: <T>(_key: string, defaultValue?: T) => defaultValue as T,
+                get: <T>(key: string, defaultValue?: T) =>
+                    (key === 'quickActions' ? [] : defaultValue) as T,
                 update: async (key: string, value: unknown) => {
                     updatedSettings.push({ key, value });
                 },
@@ -502,6 +503,44 @@ suite('extension.ts unit tests', () => {
             await handler!(5);
 
             assert.strictEqual(updatedSettings.length, 0);
+        });
+
+        test('removes the displayed item when invalid entries exist in settings', async () => {
+            const vscodeMock = vscode as unknown as {
+                workspace: {
+                    getConfiguration: () => {
+                        get: <T>(_key: string, defaultValue?: T) => T | undefined;
+                        update: (key: string, value: unknown) => Promise<void>;
+                    };
+                };
+                window: { showInformationMessage: () => Promise<undefined> };
+            };
+
+            const updatedSettings: { key: string; value: unknown }[] = [];
+            vscodeMock.workspace.getConfiguration = () => ({
+                get: <T>(_key: string, defaultValue?: T) =>
+                    (_key === 'quickActions'
+                        ? [
+                              { label: 'Broken', url: 'javascript:alert(1)', icon: 'bug' },
+                              { label: 'Build', command: 'mageforge.theme.build', icon: 'hammer' },
+                              { label: 'Watch', command: 'mageforge.theme.watch', icon: 'eye' },
+                          ]
+                        : defaultValue) as T,
+                update: async (key: string, value: unknown) => {
+                    updatedSettings.push({ key, value });
+                },
+            });
+
+            loadExtension(mockMagento);
+
+            const handler = getRegisteredCommand('mageforge.removeQuickAction');
+            assert.ok(handler);
+            await handler!(0);
+
+            assert.strictEqual(updatedSettings.length, 1);
+            assert.deepStrictEqual(updatedSettings[0].value, [
+                { label: 'Watch', command: 'mageforge.theme.watch', icon: 'eye' },
+            ]);
         });
     });
 

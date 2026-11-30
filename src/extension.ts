@@ -7,7 +7,7 @@ import {
     MageforgeCommand,
 } from './commandsProvider';
 import { ThemeTreeItem, ThemesProvider } from './themesProvider';
-import { WelcomeViewProvider } from './welcomeProvider';
+import { getQuickActions, WelcomeViewProvider } from './welcomeProvider';
 import { ChangelogViewProvider } from './changelogProvider';
 import {
     buildCommandLine,
@@ -118,9 +118,7 @@ async function addQuickAction(): Promise<void> {
     }
 
     const config = vscode.workspace.getConfiguration('mageforge');
-    const currentActions = config.get<
-        { label: string; command?: string; url?: string; icon: string }[]
-    >('quickActions', []);
+    const currentActions = getQuickActions();
 
     let availableCliCommands: string[];
     try {
@@ -187,9 +185,7 @@ async function addQuickAction(): Promise<void> {
  */
 async function reorderQuickAction(fromIndex: number, toIndex: number): Promise<void> {
     const config = vscode.workspace.getConfiguration('mageforge');
-    const currentActions = config.get<
-        { label: string; command?: string; url?: string; icon: string }[]
-    >('quickActions', []);
+    const currentActions = getQuickActions();
 
     if (
         fromIndex < 0 ||
@@ -213,9 +209,7 @@ async function reorderQuickAction(fromIndex: number, toIndex: number): Promise<v
  */
 async function removeQuickAction(index: number): Promise<void> {
     const config = vscode.workspace.getConfiguration('mageforge');
-    const currentActions = config.get<
-        { label: string; command?: string; url?: string; icon: string }[]
-    >('quickActions', []);
+    const currentActions = getQuickActions();
 
     if (index < 0 || index >= currentActions.length) {
         return;

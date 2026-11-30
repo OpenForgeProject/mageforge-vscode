@@ -71,7 +71,7 @@ suite('welcomeProvider.ts unit tests', () => {
         assert.ok(view.webview.html.includes('Rate'));
     });
 
-    test('falls back to defaults when quick actions setting is empty', async () => {
+    test('falls back to defaults when quick actions setting is undefined', async () => {
         const vscode = require('vscode');
         vscode.workspace.getConfiguration = () => ({
             get: <T>(_key: string, defaultValue?: T): T => defaultValue as T,
@@ -90,6 +90,27 @@ suite('welcomeProvider.ts unit tests', () => {
         assert.ok(view.webview.html.includes('Feature Request'));
         assert.ok(view.webview.html.includes('template=feature_request.yml'));
         assert.ok(!view.webview.html.includes('template=feature_request.md'));
+    });
+
+    test('preserves an explicitly empty quickActions array without resetting to defaults', async () => {
+        const vscode = require('vscode');
+        vscode.workspace.getConfiguration = () => ({
+            get: <T>(key: string, defaultValue?: T): T =>
+                (key === 'quickActions' ? [] : defaultValue) as T,
+        });
+
+        const { WelcomeViewProvider } = loadWelcomeProvider({
+            getMagentoRoot: () => createMagentoRoot(),
+            getExecutionEnvironment: () => 'local',
+        });
+
+        const provider = new WelcomeViewProvider({ fsPath: '/ext' } as import('vscode').Uri);
+        const view = createMockWebviewView();
+        await provider.resolveWebviewView(view as unknown as import('vscode').WebviewView);
+
+        assert.ok(!view.webview.html.includes('Build Theme'));
+        assert.ok(!view.webview.html.includes('Feature Request'));
+        assert.ok(view.webview.html.includes('btn-add-quick-action'));
     });
 
     test('maps legacy codicon names to valid Tabler icons', async () => {
