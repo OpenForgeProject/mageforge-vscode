@@ -117,7 +117,10 @@ export class WelcomeViewProvider implements vscode.WebviewViewProvider {
             }) => {
                 if (message.url && isAllowedExternalUrl(message.url)) {
                     void vscode.env.openExternal(vscode.Uri.parse(message.url));
-                } else if (message.command) {
+                } else if (
+                    typeof message.command === 'string' &&
+                    message.command.startsWith('mageforge.')
+                ) {
                     void vscode.commands.executeCommand(message.command);
                 } else if (message.type === 'webviewReady') {
                     void this.sendVersionInfo(webviewView.webview);
@@ -343,14 +346,20 @@ export class WelcomeViewProvider implements vscode.WebviewViewProvider {
         const envBadge = this.getEnvironmentBadge(env);
 
         const actionButtons = getQuickActions()
-            .map(
-                (action, index) => `
-            <button class="action" draggable="true" ${action.command ? `data-command="${action.command}"` : ''} ${action.url ? `data-url="${action.url}"` : ''} title="${action.label}" data-index="${index}">
+            .map((action, index) => {
+                const escapedLabel = escapeHtml(action.label);
+                const escapedIcon = escapeHtmlAttribute(action.icon.replace(/[^a-zA-Z0-9_-]/g, ''));
+                const commandAttr = action.command
+                    ? `data-command="${escapeHtmlAttribute(action.command)}"`
+                    : '';
+                const urlAttr = action.url ? `data-url="${escapeHtmlAttribute(action.url)}"` : '';
+                return `
+            <button class="action" draggable="true" ${commandAttr} ${urlAttr} title="${escapeHtmlAttribute(action.label)}" data-index="${index}">
                 ${magentoRoot ? `<span class="action-remove" data-remove-index="${index}" title="Remove quick action"><i class="ti ti-x"></i></span>` : ''}
-                <i class="ti ti-${action.icon}"></i>
-                <span>${action.label}</span>
-            </button>`,
-            )
+                <i class="ti ti-${escapedIcon}"></i>
+                <span>${escapedLabel}</span>
+            </button>`;
+            })
             .join('');
 
         const manageButtons = magentoRoot
@@ -935,6 +944,14 @@ export class WelcomeViewProvider implements vscode.WebviewViewProvider {
 </body>
 </html>`;
     }
+}
+
+function escapeHtml(text: string): string {
+    return text.replace(/&/g, '&amp;').replace(/</g, '&lt;').replace(/>/g, '&gt;');
+}
+
+function escapeHtmlAttribute(text: string): string {
+    return escapeHtml(text).replace(/"/g, '&quot;').replace(/'/g, '&#39;');
 }
 
 function getNonce(): string {

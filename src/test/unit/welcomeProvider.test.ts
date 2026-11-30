@@ -253,6 +253,52 @@ suite('welcomeProvider.ts unit tests', () => {
         assert.ok(vscode.commands.executedCommands.includes('mageforge.theme.build'));
     });
 
+    test('webview message with non-mageforge command is rejected', async () => {
+        const vscode = require('vscode');
+        const { WelcomeViewProvider } = loadWelcomeProvider({
+            getMagentoRoot: () => createMagentoRoot(),
+            getExecutionEnvironment: () => 'local',
+        });
+
+        const provider = new WelcomeViewProvider({ fsPath: '/ext' } as import('vscode').Uri);
+        const view = createMockWebviewView();
+        await provider.resolveWebviewView(view as unknown as import('vscode').WebviewView);
+
+        view.webview.onDidReceiveMessageHandler!({
+            command: 'workbench.action.closeAllEditors',
+        });
+
+        await new Promise((resolve) => setTimeout(resolve, 10));
+        assert.ok(!vscode.commands.executedCommands.includes('workbench.action.closeAllEditors'));
+    });
+
+    test('escapes HTML in quick action labels and attributes', async () => {
+        const vscode = require('vscode');
+        vscode.workspace.getConfiguration = () => ({
+            get: <T>(): T =>
+                [
+                    {
+                        label: '<img src=x onerror=alert(1)> "Quote"',
+                        command: 'mageforge.theme.build',
+                        icon: 'hammer"><script>alert(1)</script>',
+                    },
+                ] as unknown as T,
+        });
+
+        const { WelcomeViewProvider } = loadWelcomeProvider({
+            getMagentoRoot: () => createMagentoRoot(),
+            getExecutionEnvironment: () => 'local',
+        });
+
+        const provider = new WelcomeViewProvider({ fsPath: '/ext' } as import('vscode').Uri);
+        const view = createMockWebviewView();
+        await provider.resolveWebviewView(view as unknown as import('vscode').WebviewView);
+
+        assert.ok(!view.webview.html.includes('<img src=x onerror=alert(1)>'));
+        assert.ok(!view.webview.html.includes('<script>alert(1)</script>'));
+        assert.ok(view.webview.html.includes('&lt;img src=x onerror=alert(1)&gt;'));
+    });
+
     test('isOutdated detects older versions', async () => {
         const { WelcomeViewProvider } = loadWelcomeProvider({
             getMagentoRoot: () => undefined,

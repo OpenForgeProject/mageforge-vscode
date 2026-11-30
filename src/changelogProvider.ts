@@ -25,6 +25,7 @@ export class ChangelogViewProvider {
 
         if (this.panel) {
             this.panel.title = title;
+            this.panel.webview.html = this.getHtml(this.panel.webview, subtitle);
             this.panel.reveal(vscode.ViewColumn.One);
             return;
         }
@@ -59,6 +60,9 @@ export class ChangelogViewProvider {
         const nonce = getNonce();
         const marketplaceUrl =
             'https://marketplace.visualstudio.com/items?itemName=OpenForgeProject.mageforge';
+        const badgeHtml = subtitle
+            ? `<span class="badge-new">New Extension Release ${this.escapeHtml(subtitle)}</span>`
+            : `<span class="badge-new">Extension Changelog</span>`;
         return /* html */ `<!DOCTYPE html>
 <html lang="en">
 <head>
@@ -355,7 +359,7 @@ export class ChangelogViewProvider {
 <body>
     <div class="container">
         <div class="hero">
-            <span class="badge-new">New Extension Release ${subtitle}</span>
+            ${badgeHtml}
             <img class="logo" src="${logoUri}" alt="MageForge">
             <h1>What's new in the MageForge extension for VS Code</h1>
             <p>This update is for the VS Code extension, not the MageForge Composer package.</p>
@@ -421,8 +425,12 @@ export class ChangelogViewProvider {
         // Inline code
         html = html.replace(/`([^`]+)`/g, '<code>$1</code>');
 
-        // Links [text](url)
-        html = html.replace(/\[([^\]]+)\]\(([^)]+)\)/g, '<a href="$2">$1</a>');
+        // Links [text](url) — allow only safe external URLs
+        html = html.replace(/\[([^\]]+)\]\(([^)]+)\)/g, (_match, text: string, url: string) => {
+            return isAllowedExternalUrl(url)
+                ? `<a href="${this.escapeHtmlAttribute(url)}">${text}</a>`
+                : text;
+        });
 
         // Split into top-level release sections (## ...). Content before the first
         // release heading is preserved as an intro block, not treated as a release.
@@ -439,20 +447,36 @@ export class ChangelogViewProvider {
             const headingLine = lines[0];
             const rest = lines.slice(1).join('\n');
 
-            // Extract version + optional compare link
-            const headingMatch = headingLine.match(/^\[?([^\]]+)\]?\s*(?:\(([^)]+)\))?/);
-            const version = headingMatch ? headingMatch[1] : 'Release';
-            const compareUrl = headingMatch?.[2];
-            const dateMatch = headingLine.match(/(\d{4}-\d{2}-\d{2})/);
+            // Extract version + optional compare link (already converted to <a href="...">version</a> or raw [version](url))
+            const dateMatch = headingLine.match(/\((\d{4}-\d{2}-\d{2})\)/);
+            const headingWithoutDate = dateMatch
+                ? headingLine.replace(dateMatch[0], '').trim()
+                : headingLine.trim();
+            const anchorMatch = headingWithoutDate.match(/^<a href="([^"]+)">([^<]+)<\/a>$/);
+            const headingMatch = headingWithoutDate.match(/^\[?([^\]]+)\]?\s*(?:\(([^)]+)\))?/);
+
+            let heading: string;
+            if (anchorMatch) {
+                const [, rawUrl, version] = anchorMatch;
+                heading = isAllowedExternalUrl(rawUrl)
+                    ? `<a href="${this.escapeHtmlAttribute(rawUrl)}">${version}</a>`
+                    : version;
+            } else {
+                const version = headingMatch ? headingMatch[1] : 'Release';
+                const compareUrl = headingMatch?.[2];
+                heading =
+                    compareUrl && isAllowedExternalUrl(compareUrl)
+                        ? `<a href="${this.escapeHtmlAttribute(compareUrl)}">${version}</a>`
+                        : version;
+            }
+
+            const dateHtml = dateMatch ? `<span class="release-date">${dateMatch[1]}</span>` : '';
 
             const body = this.wrapListItems(this.replaceCategoryHeaders(rest));
 
             const latestBadge = index === 0 ? '<span class="release-latest">Latest</span>' : '';
-            const heading = compareUrl
-                ? `<a href="${this.escapeHtmlAttribute(compareUrl)}">${version}</a>`
-                : version;
 
-            const releaseHeader = `<header class="release-header">${latestBadge}<h2 class="release-heading">${heading}</h2></header>`;
+            const releaseHeader = `<header class="release-header">${latestBadge}<h2 class="release-heading">${heading}${dateHtml}</h2></header>`;
             releases.push(`<article class="release">${releaseHeader}${body}</article>`);
         });
 

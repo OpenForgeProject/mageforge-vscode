@@ -95,6 +95,24 @@ suite('changelogProvider.ts unit tests', () => {
         const html = (provider as any).getHtml(webview);
 
         assert.ok(html.includes('Could not load the changelog'));
+        assert.ok(!html.includes('undefined'));
+        assert.ok(html.includes('Extension Changelog'));
+    });
+
+    test('renders release date and strips unsafe markdown links', () => {
+        const extPath = createExtensionWithChangelog('');
+        const provider = new ChangelogViewProvider({ fsPath: extPath } as import('vscode').Uri);
+        const compareUrl = makeTestUrl(
+            'OpenForgeProject/mageforge-vscode/compare/v0.9.0...v0.10.0',
+        );
+
+        const html = (provider as any).markdownToHtml(
+            `## [0.10.0](${compareUrl}) (2026-08-26)\n\n### Features\n\n* safe item ([bad](javascript:alert(1)))`,
+        );
+
+        assert.ok(html.includes('<span class="release-date">2026-08-26</span>'));
+        assert.ok(html.includes(`href="${compareUrl}"`));
+        assert.ok(!html.includes('javascript:alert(1)'));
     });
 
     test('webview message with url opens external link', async () => {

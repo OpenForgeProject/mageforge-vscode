@@ -90,7 +90,7 @@ export function activate(context: vscode.ExtensionContext) {
             },
         ),
         vscode.commands.registerCommand('mageforge.showChangelog', () => {
-            changelogProvider.show(context.extension.packageJSON.version);
+            changelogProvider.show(`v${context.extension.packageJSON.version}`);
         }),
         vscode.commands.registerCommand('mageforge.updateMageforge', () => {
             const magentoRoot = getMagentoRoot();
