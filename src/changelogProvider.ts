@@ -42,12 +42,16 @@ export class ChangelogViewProvider {
         );
 
         this.panel.webview.html = this.getHtml(this.panel.webview, subtitle);
-        this.panel.webview.onDidReceiveMessage((message: { url?: string }) => {
-            if (message.url && isAllowedExternalUrl(message.url)) {
-                void vscode.env.openExternal(vscode.Uri.parse(message.url));
-            }
-        }, undefined);
+        const messageListener = this.panel.webview.onDidReceiveMessage(
+            (message: { url?: string }) => {
+                if (message.url && isAllowedExternalUrl(message.url)) {
+                    void vscode.env.openExternal(vscode.Uri.parse(message.url));
+                }
+            },
+            undefined,
+        );
         this.panel.onDidDispose(() => {
+            messageListener.dispose();
             this.panel = undefined;
         });
     }

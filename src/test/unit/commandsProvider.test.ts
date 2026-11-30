@@ -165,6 +165,35 @@ suite('commandsProvider.ts unit tests', () => {
             assert.strictEqual(second.length, 2);
             assert.strictEqual(calls, 2);
         });
+
+        test('refresh during load discards stale command result', async () => {
+            let firstCall = true;
+            let resolveFirst!: (value: string) => void;
+            const firstPromise = new Promise<string>((resolve) => {
+                resolveFirst = resolve;
+            });
+
+            const { CommandsProvider } = loadCommandsProvider({
+                getMagentoRoot: () => '/magento',
+                execMageforge: async () => {
+                    if (firstCall) {
+                        firstCall = false;
+                        return firstPromise;
+                    }
+                    return 'mageforge:theme:watch';
+                },
+            });
+
+            const provider = new CommandsProvider();
+            const stalePromise = provider.getChildren();
+            provider.refresh();
+            resolveFirst('mageforge:theme:build');
+            await stalePromise;
+
+            const children = await provider.getChildren();
+            assert.strictEqual(children.length, 1);
+            assert.strictEqual(children[0].mageforgeCommand?.id, 'mageforge.theme.watch');
+        });
     });
 
     suite('CommandTreeItem', () => {

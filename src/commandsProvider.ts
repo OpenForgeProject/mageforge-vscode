@@ -117,11 +117,13 @@ export class CommandsProvider implements vscode.TreeDataProvider<CommandTreeItem
     private availableCommands: Set<string> | undefined;
     private loadError: string | undefined;
     private loadingPromise: Promise<void> | undefined;
+    private loadGeneration = 0;
 
     refresh(): void {
         this.availableCommands = undefined;
         this.loadError = undefined;
         this.loadingPromise = undefined;
+        this.loadGeneration++;
         this._onDidChangeTreeData.fire(undefined);
     }
 
@@ -157,24 +159,36 @@ export class CommandsProvider implements vscode.TreeDataProvider<CommandTreeItem
             return;
         }
 
-        this.loadingPromise = this.loadCommands().finally(() => {
-            this.loadingPromise = undefined;
+        const generation = this.loadGeneration;
+        this.loadingPromise = this.loadCommands(generation).finally(() => {
+            if (this.loadingPromise && this.loadGeneration === generation) {
+                this.loadingPromise = undefined;
+            }
         });
         await this.loadingPromise;
     }
 
-    private async loadCommands(): Promise<void> {
+    private async loadCommands(generation: number): Promise<void> {
         const root = getMagentoRoot();
         if (!root) {
+            if (generation !== this.loadGeneration) {
+                return;
+            }
             this.loadError = 'Open a Magento workspace to see available commands.';
             return;
         }
 
         try {
             const available = await getAvailableMageforgeCommands(root);
+            if (generation !== this.loadGeneration) {
+                return;
+            }
             this.availableCommands = new Set(available);
             this.loadError = undefined;
         } catch (error) {
+            if (generation !== this.loadGeneration) {
+                return;
+            }
             const message = error instanceof Error ? error.message : String(error);
             this.availableCommands = undefined;
             this.loadError = formatLoadError(stripAnsi(message));

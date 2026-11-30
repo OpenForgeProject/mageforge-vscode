@@ -53,7 +53,7 @@ export function createMockWebview(): {
     messages: CapturedMessage[];
     postMessage: (message: CapturedMessage) => boolean;
     onDidReceiveMessageHandler: ((message: CapturedMessage) => void) | undefined;
-    onDidReceiveMessage: (handler: (message: CapturedMessage) => void) => void;
+    onDidReceiveMessage: (handler: (message: CapturedMessage) => void) => { dispose: () => void };
 } {
     const messages: CapturedMessage[] = [];
     return {
@@ -70,6 +70,11 @@ export function createMockWebview(): {
         onDidReceiveMessageHandler: undefined,
         onDidReceiveMessage: function (handler: (message: CapturedMessage) => void) {
             this.onDidReceiveMessageHandler = handler;
+            return {
+                dispose: () => {
+                    this.onDidReceiveMessageHandler = undefined;
+                },
+            };
         },
     };
 }
@@ -78,7 +83,9 @@ export function createMockWebviewView(): {
     visible: boolean;
     webview: ReturnType<typeof createMockWebview>;
     onDidChangeVisibilityHandler: (() => void) | undefined;
-    onDidChangeVisibility: (handler: () => void) => void;
+    onDidChangeVisibility: (handler: () => void) => { dispose: () => void };
+    onDidDisposeHandler: (() => void) | undefined;
+    onDidDispose: (handler: () => void) => { dispose: () => void };
 } {
     return {
         visible: true,
@@ -86,6 +93,20 @@ export function createMockWebviewView(): {
         onDidChangeVisibilityHandler: undefined,
         onDidChangeVisibility: function (handler: () => void) {
             this.onDidChangeVisibilityHandler = handler;
+            return {
+                dispose: () => {
+                    this.onDidChangeVisibilityHandler = undefined;
+                },
+            };
+        },
+        onDidDisposeHandler: undefined,
+        onDidDispose: function (handler: () => void) {
+            this.onDidDisposeHandler = handler;
+            return {
+                dispose: () => {
+                    this.onDidDisposeHandler = undefined;
+                },
+            };
         },
     };
 }

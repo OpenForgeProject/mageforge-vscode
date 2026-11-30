@@ -382,4 +382,33 @@ suite('welcomeProvider.ts unit tests', () => {
         const version = await (provider as any).getMageforgeVersion(root);
         assert.strictEqual(version, '1.4.0');
     });
+
+    test('disposes webview listeners when view is disposed', async () => {
+        const vscode = require('vscode');
+        let configDisposed = false;
+        vscode.workspace.onDidChangeConfiguration = () => ({
+            dispose: () => {
+                configDisposed = true;
+            },
+        });
+
+        const { WelcomeViewProvider } = loadWelcomeProvider({
+            getMagentoRoot: () => createMagentoRoot(),
+            getExecutionEnvironment: () => 'local',
+        });
+
+        const provider = new WelcomeViewProvider({ fsPath: '/ext' } as import('vscode').Uri);
+        const view = createMockWebviewView();
+        await provider.resolveWebviewView(view as unknown as import('vscode').WebviewView);
+
+        assert.ok(view.onDidDisposeHandler);
+        assert.ok(view.webview.onDidReceiveMessageHandler);
+        assert.ok(view.onDidChangeVisibilityHandler);
+
+        view.onDidDisposeHandler!();
+
+        assert.strictEqual(configDisposed, true);
+        assert.strictEqual(view.webview.onDidReceiveMessageHandler, undefined);
+        assert.strictEqual(view.onDidChangeVisibilityHandler, undefined);
+    });
 });

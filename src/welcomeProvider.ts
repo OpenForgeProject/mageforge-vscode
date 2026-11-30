@@ -107,48 +107,52 @@ export class WelcomeViewProvider implements vscode.WebviewViewProvider {
             localResourceRoots: [vscode.Uri.joinPath(this.extensionUri, 'resources', 'assets')],
         };
 
-        webviewView.webview.onDidReceiveMessage(
-            (message: {
-                command?: string;
-                url?: string;
-                type?: string;
-                index?: number;
-                fromIndex?: number;
-                toIndex?: number;
-            }) => {
-                if (message.url && isAllowedExternalUrl(message.url)) {
-                    void vscode.env.openExternal(vscode.Uri.parse(message.url));
-                } else if (
-                    typeof message.command === 'string' &&
-                    message.command.startsWith('mageforge.')
-                ) {
-                    void vscode.commands.executeCommand(message.command);
-                } else if (message.type === 'webviewReady') {
-                    void this.sendVersionInfo(webviewView.webview);
-                } else if (message.type === 'addQuickAction') {
-                    void vscode.commands.executeCommand('mageforge.addQuickAction');
-                } else if (
-                    message.type === 'removeQuickAction' &&
-                    typeof message.index === 'number'
-                ) {
-                    void vscode.commands.executeCommand(
-                        'mageforge.removeQuickAction',
-                        message.index,
-                    );
-                } else if (message.type === 'settingsQuickActions') {
-                    void vscode.commands.executeCommand('mageforge.settingsQuickActions');
-                } else if (
-                    message.type === 'reorderQuickAction' &&
-                    typeof message.fromIndex === 'number' &&
-                    typeof message.toIndex === 'number'
-                ) {
-                    void vscode.commands.executeCommand(
-                        'mageforge.reorderQuickAction',
-                        message.fromIndex,
-                        message.toIndex,
-                    );
-                }
-            },
+        const disposables: vscode.Disposable[] = [];
+
+        disposables.push(
+            webviewView.webview.onDidReceiveMessage(
+                (message: {
+                    command?: string;
+                    url?: string;
+                    type?: string;
+                    index?: number;
+                    fromIndex?: number;
+                    toIndex?: number;
+                }) => {
+                    if (message.url && isAllowedExternalUrl(message.url)) {
+                        void vscode.env.openExternal(vscode.Uri.parse(message.url));
+                    } else if (
+                        typeof message.command === 'string' &&
+                        message.command.startsWith('mageforge.')
+                    ) {
+                        void vscode.commands.executeCommand(message.command);
+                    } else if (message.type === 'webviewReady') {
+                        void this.sendVersionInfo(webviewView.webview);
+                    } else if (message.type === 'addQuickAction') {
+                        void vscode.commands.executeCommand('mageforge.addQuickAction');
+                    } else if (
+                        message.type === 'removeQuickAction' &&
+                        typeof message.index === 'number'
+                    ) {
+                        void vscode.commands.executeCommand(
+                            'mageforge.removeQuickAction',
+                            message.index,
+                        );
+                    } else if (message.type === 'settingsQuickActions') {
+                        void vscode.commands.executeCommand('mageforge.settingsQuickActions');
+                    } else if (
+                        message.type === 'reorderQuickAction' &&
+                        typeof message.fromIndex === 'number' &&
+                        typeof message.toIndex === 'number'
+                    ) {
+                        void vscode.commands.executeCommand(
+                            'mageforge.reorderQuickAction',
+                            message.fromIndex,
+                            message.toIndex,
+                        );
+                    }
+                },
+            ),
         );
 
         webviewView.webview.html = this.getHtml(webviewView.webview);
@@ -156,17 +160,27 @@ export class WelcomeViewProvider implements vscode.WebviewViewProvider {
         // Re-fetch version info when the view becomes visible again, so the
         // badge never stays stuck in the loading state after the webview was
         // hidden (e.g. user switched to another sidebar section or left VS Code).
-        webviewView.onDidChangeVisibility(() => {
-            if (webviewView.visible) {
-                void this.sendVersionInfo(webviewView.webview);
-            }
-        });
+        disposables.push(
+            webviewView.onDidChangeVisibility(() => {
+                if (webviewView.visible) {
+                    void this.sendVersionInfo(webviewView.webview);
+                }
+            }),
+        );
 
-        // Re-render the welcome view when quick action settings change so the
-        // user sees the new buttons without reloading the window.
-        vscode.workspace.onDidChangeConfiguration((event) => {
-            if (event.affectsConfiguration('mageforge.quickActions')) {
-                webviewView.webview.html = this.getHtml(webviewView.webview);
+        // Re-render the welcome view when MageForge settings change so the
+        // user sees updated quick actions or environment badges without reloading.
+        disposables.push(
+            vscode.workspace.onDidChangeConfiguration((event) => {
+                if (event.affectsConfiguration('mageforge')) {
+                    webviewView.webview.html = this.getHtml(webviewView.webview);
+                }
+            }),
+        );
+
+        webviewView.onDidDispose(() => {
+            while (disposables.length > 0) {
+                disposables.pop()?.dispose();
             }
         });
     }
