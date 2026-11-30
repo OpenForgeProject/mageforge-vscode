@@ -4,3 +4,5 @@ out/
 .vscode-test/
 package-lock.json
 CHANGELOG.md
+resources/assets/tabler-icons/
+

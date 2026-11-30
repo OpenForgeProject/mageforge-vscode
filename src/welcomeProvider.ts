@@ -78,7 +78,7 @@ function isValidQuickAction(action: unknown): action is QuickAction {
     if (hasCommand && !command!.startsWith('mageforge.')) {
         return false;
     }
-    if (hasUrl && !isAllowedExternalUrl(url!)) {
+    if (hasUrl && !isAllowedExternalUrl(url!, true)) {
         return false;
     }
 
@@ -126,7 +126,7 @@ export class WelcomeViewProvider implements vscode.WebviewViewProvider {
                     fromIndex?: number;
                     toIndex?: number;
                 }) => {
-                    if (message.url && isAllowedExternalUrl(message.url)) {
+                    if (message.url && isAllowedExternalUrl(message.url, true)) {
                         void vscode.env.openExternal(vscode.Uri.parse(message.url));
                     } else if (
                         typeof message.command === 'string' &&
@@ -378,6 +378,15 @@ export class WelcomeViewProvider implements vscode.WebviewViewProvider {
         const sloganDarkUri = webview.asWebviewUri(
             vscode.Uri.joinPath(this.extensionUri, 'resources', 'assets', 'MageForge-Slogan.svg'),
         );
+        const tablerIconsUri = webview.asWebviewUri(
+            vscode.Uri.joinPath(
+                this.extensionUri,
+                'resources',
+                'assets',
+                'tabler-icons',
+                'tabler-icons.min.css',
+            ),
+        );
         const nonce = getNonce();
 
         const magentoRoot = getMagentoRoot();
@@ -417,9 +426,9 @@ export class WelcomeViewProvider implements vscode.WebviewViewProvider {
 <head>
     <meta charset="UTF-8">
     <meta http-equiv="Content-Security-Policy"
-          content="default-src 'none'; img-src ${webview.cspSource} https://cdn.jsdelivr.net; style-src 'unsafe-inline' https://cdn.jsdelivr.net; font-src https://cdn.jsdelivr.net; script-src 'nonce-${nonce}';">
+          content="default-src 'none'; img-src ${webview.cspSource}; style-src ${webview.cspSource} 'unsafe-inline'; font-src ${webview.cspSource}; script-src 'nonce-${nonce}';">
     <meta name="viewport" content="width=device-width, initial-scale=1.0">
-    <link rel="stylesheet" href="https://cdn.jsdelivr.net/npm/@tabler/icons-webfont@latest/dist/tabler-icons.min.css">
+    <link rel="stylesheet" href="${tablerIconsUri}">
     <style>
         :root {
             --gap: 16px;

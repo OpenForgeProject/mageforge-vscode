@@ -52,6 +52,8 @@ suite('changelogProvider.ts unit tests', () => {
         assert.ok(webview.html.includes('v1.0.0'));
         assert.ok(webview.html.includes('Initial release'));
         assert.ok(webview.html.includes('Latest'));
+        assert.ok(!webview.html.includes('cdn.jsdelivr.net'));
+        assert.ok(webview.html.includes('tabler-icons.min.css'));
     });
 
     test('markdownToHtml converts headings and lists', () => {

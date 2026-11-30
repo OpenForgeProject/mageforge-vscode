@@ -14,8 +14,10 @@ suite('url.ts unit tests', () => {
         );
     });
 
-    test('isAllowedExternalUrl accepts http URLs', () => {
+    test('isAllowedExternalUrl accepts http URLs by default and rejects them when httpsOnly is true', () => {
         assert.strictEqual(isAllowedExternalUrl(makeTestUrl('http', 'example.com')), true);
+        assert.strictEqual(isAllowedExternalUrl(makeTestUrl('http', 'example.com'), true), false);
+        assert.strictEqual(isAllowedExternalUrl(makeTestUrl('https', 'example.com'), true), true);
     });
 
     test('isAllowedExternalUrl rejects non-http protocols', () => {

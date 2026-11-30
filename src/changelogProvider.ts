@@ -61,6 +61,15 @@ export class ChangelogViewProvider {
         const logoUri = webview.asWebviewUri(
             vscode.Uri.joinPath(this.extensionUri, 'resources', 'assets', 'MageForge-Logo.svg'),
         );
+        const tablerIconsUri = webview.asWebviewUri(
+            vscode.Uri.joinPath(
+                this.extensionUri,
+                'resources',
+                'assets',
+                'tabler-icons',
+                'tabler-icons.min.css',
+            ),
+        );
         const nonce = getNonce();
         const marketplaceUrl =
             'https://marketplace.visualstudio.com/items?itemName=OpenForgeProject.mageforge';
@@ -72,9 +81,9 @@ export class ChangelogViewProvider {
 <head>
     <meta charset="UTF-8">
     <meta http-equiv="Content-Security-Policy"
-          content="default-src 'none'; img-src ${webview.cspSource}; style-src 'unsafe-inline' https://cdn.jsdelivr.net; font-src https://cdn.jsdelivr.net; script-src 'nonce-${nonce}';">
+          content="default-src 'none'; img-src ${webview.cspSource}; style-src ${webview.cspSource} 'unsafe-inline'; font-src ${webview.cspSource}; script-src 'nonce-${nonce}';">
     <meta name="viewport" content="width=device-width, initial-scale=1.0">
-    <link rel="stylesheet" href="https://cdn.jsdelivr.net/npm/@tabler/icons-webfont@latest/dist/tabler-icons.min.css">
+    <link rel="stylesheet" href="${tablerIconsUri}">
     <style>
         :root {
             --accent: #f26322;

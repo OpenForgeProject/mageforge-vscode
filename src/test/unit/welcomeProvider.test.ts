@@ -145,6 +145,7 @@ suite('welcomeProvider.ts unit tests', () => {
                 [
                     { label: 'Valid', command: 'mageforge.theme.build', icon: 'hammer' },
                     { label: 'Bad URL', url: 'javascript:alert(1)', icon: 'bug' },
+                    { label: 'HTTP URL', url: 'http://example.com', icon: 'bug' },
                     { label: 'No action', icon: 'bug' },
                     {
                         label: 'External command',
@@ -165,8 +166,11 @@ suite('welcomeProvider.ts unit tests', () => {
 
         assert.ok(view.webview.html.includes('Valid'));
         assert.ok(!view.webview.html.includes('Bad URL'));
+        assert.ok(!view.webview.html.includes('HTTP URL'));
         assert.ok(!view.webview.html.includes('No action'));
         assert.ok(!view.webview.html.includes('External command'));
+        assert.ok(!view.webview.html.includes('cdn.jsdelivr.net'));
+        assert.ok(view.webview.html.includes('tabler-icons.min.css'));
     });
 
     test('renders remove buttons and add/edit buttons when Magento root exists', async () => {
@@ -328,6 +332,9 @@ suite('welcomeProvider.ts unit tests', () => {
 
         view.webview.onDidReceiveMessageHandler!({
             url: 'javascript:alert(1)',
+        });
+        view.webview.onDidReceiveMessageHandler!({
+            url: 'http://insecure.example.com',
         });
 
         await new Promise((resolve) => setTimeout(resolve, 10));
