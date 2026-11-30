@@ -49,6 +49,7 @@ suite('welcomeProvider.ts unit tests', () => {
 
         assert.ok(view.webview.html.includes('DDEV'));
         assert.ok(view.webview.html.includes('badge-website'));
+        assert.ok(view.webview.html.includes('badge-website-pill'));
         assert.ok(view.webview.html.includes('https://openforgeproject.github.io/mageforge/'));
         assert.ok(view.webview.html.includes('Build Theme'));
         assert.ok(view.webview.html.includes('mageforge.theme.build'));

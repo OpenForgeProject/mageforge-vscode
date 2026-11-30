@@ -500,26 +500,6 @@ export class WelcomeViewProvider implements vscode.WebviewViewProvider {
             color: var(--vscode-badge-foreground);
             flex: 0 1 auto;
         }
-        .badge-website {
-            background: color-mix(in srgb, var(--accent) 18%, transparent);
-            color: var(--accent);
-            border: 1px solid color-mix(in srgb, var(--accent) 40%, transparent);
-            font-family: inherit;
-            cursor: pointer;
-            text-decoration: none;
-            transition: background 0.15s ease, border-color 0.15s ease, transform 0.1s ease;
-        }
-        .badge-website:hover {
-            background: color-mix(in srgb, var(--accent) 28%, transparent);
-            border-color: var(--accent);
-            transform: translateY(-1px);
-        }
-        .badge-website:active {
-            transform: translateY(0);
-        }
-        .badge-website .ti {
-            font-size: 13px;
-        }
         .badge-ddev {
             background: color-mix(in srgb, #8957e5 25%, transparent);
             color: var(--vscode-charts-purple, #b180d7);
@@ -581,6 +561,156 @@ export class WelcomeViewProvider implements vscode.WebviewViewProvider {
         }
         @keyframes spin {
             to { transform: rotate(360deg); }
+        }
+
+        /* ── Website Eyecatcher Banner ────────── */
+        .website-promo-wrap {
+            padding: 0 16px;
+            margin-top: 16px;
+        }
+        .badge-website {
+            position: relative;
+            display: flex;
+            align-items: center;
+            gap: 11px;
+            width: 100%;
+            padding: 11px 13px;
+            border-radius: 10px;
+            border: 1px solid color-mix(in srgb, var(--accent) 55%, transparent);
+            background:
+                linear-gradient(
+                    135deg,
+                    color-mix(in srgb, #f26322 22%, var(--vscode-sideBar-background)) 0%,
+                    color-mix(in srgb, #ff9f43 10%, var(--vscode-sideBar-background)) 55%,
+                    color-mix(in srgb, #f26322 16%, var(--vscode-sideBar-background)) 100%
+                );
+            color: var(--vscode-foreground);
+            font-family: inherit;
+            text-align: left;
+            cursor: pointer;
+            overflow: hidden;
+            box-shadow:
+                0 4px 16px -4px color-mix(in srgb, var(--accent) 35%, transparent),
+                inset 0 1px 0 rgba(255, 255, 255, 0.12);
+            transition:
+                transform 0.2s cubic-bezier(0.22, 1, 0.36, 1),
+                box-shadow 0.2s ease,
+                border-color 0.2s ease;
+        }
+        .badge-website::after {
+            content: '';
+            position: absolute;
+            top: 0;
+            left: -75%;
+            width: 55%;
+            height: 100%;
+            background: linear-gradient(
+                105deg,
+                transparent 20%,
+                rgba(255, 255, 255, 0.18) 50%,
+                transparent 80%
+            );
+            transform: skewX(-18deg);
+            animation: websiteShimmer 5.5s ease-in-out infinite;
+            pointer-events: none;
+        }
+        @keyframes websiteShimmer {
+            0%, 68% { left: -75%; }
+            100% { left: 135%; }
+        }
+        .badge-website:hover {
+            transform: translateY(-2px);
+            border-color: var(--accent);
+            box-shadow:
+                0 8px 22px -4px color-mix(in srgb, var(--accent) 50%, transparent),
+                inset 0 1px 0 rgba(255, 255, 255, 0.2);
+        }
+        .badge-website:active {
+            transform: translateY(0) scale(0.99);
+        }
+        .badge-website-icon {
+            position: relative;
+            flex: 0 0 34px;
+            width: 34px;
+            height: 34px;
+            border-radius: 8px;
+            display: flex;
+            align-items: center;
+            justify-content: center;
+            background: linear-gradient(135deg, #f26322 0%, #ff8a3d 100%);
+            color: #fff;
+            box-shadow: 0 3px 10px color-mix(in srgb, var(--accent) 55%, transparent);
+            transition: transform 0.25s ease;
+        }
+        .badge-website:hover .badge-website-icon {
+            transform: scale(1.07) rotate(-6deg);
+        }
+        .badge-website-icon .ti {
+            font-size: 19px;
+        }
+        .badge-website-content {
+            flex: 1;
+            min-width: 0;
+            display: flex;
+            flex-direction: column;
+            gap: 2px;
+        }
+        .badge-website-top {
+            display: flex;
+            align-items: center;
+            gap: 6px;
+        }
+        .badge-website-pill {
+            display: inline-flex;
+            align-items: center;
+            gap: 3px;
+            padding: 1px 6px;
+            border-radius: 999px;
+            font-size: 9px;
+            font-weight: 800;
+            letter-spacing: 0.08em;
+            text-transform: uppercase;
+            background: linear-gradient(135deg, #f26322 0%, #ff8a3d 100%);
+            color: #fff;
+            box-shadow: 0 0 10px color-mix(in srgb, var(--accent) 50%, transparent);
+        }
+        .badge-website-title {
+            font-size: 12.5px;
+            font-weight: 700;
+            letter-spacing: -0.01em;
+            white-space: nowrap;
+            overflow: hidden;
+            text-overflow: ellipsis;
+        }
+        .badge-website-sub {
+            font-size: 11px;
+            opacity: 0.78;
+            white-space: nowrap;
+            overflow: hidden;
+            text-overflow: ellipsis;
+        }
+        .badge-website-arrow {
+            flex: 0 0 auto;
+            display: flex;
+            align-items: center;
+            justify-content: center;
+            width: 24px;
+            height: 24px;
+            border-radius: 999px;
+            background: color-mix(in srgb, var(--accent) 18%, transparent);
+            color: var(--accent);
+            font-size: 14px;
+            transition: transform 0.2s ease, background 0.2s ease, color 0.2s ease;
+        }
+        .badge-website:hover .badge-website-arrow {
+            transform: translate(2px, -2px);
+            background: var(--accent);
+            color: #fff;
+        }
+        @media (prefers-reduced-motion: reduce) {
+            .badge-website::after {
+                animation: none;
+            }
         }
 
         /* ── Sections ─────────────────────────── */
@@ -760,19 +890,33 @@ export class WelcomeViewProvider implements vscode.WebviewViewProvider {
         <img id="logo-light" class="logo hidden" src="${sloganLightUri}" alt="MageForge">
         <img id="logo-dark" class="logo hidden" src="${sloganDarkUri}" alt="MageForge">
         <p class="tagline">Frontend workflow automation for Magento 2</p>
-        <div class="status">
-            <button class="badge badge-website" data-url="${WEBSITE_URL}" title="Open MageForge Website">
-                <i class="ti ti-world"></i>
-                <span>Website</span>
-            </button>
-            ${
-                magentoRoot
-                    ? `${envBadge}
+        ${
+            magentoRoot
+                ? `<div class="status">
+                    ${envBadge}
                     <span id="badge-version" class="badge badge-version loading"></span>
-                    <button id="btn-update" class="badge badge-update hidden" data-command="mageforge.updateMageforge">Update</button>`
-                    : ''
-            }
-        </div>
+                    <button id="btn-update" class="badge badge-update hidden" data-command="mageforge.updateMageforge">Update</button>
+                </div>`
+                : ''
+        }
+    </div>
+
+    <div class="website-promo-wrap">
+        <button class="badge-website" data-url="${WEBSITE_URL}" title="Explore the official MageForge website (${WEBSITE_URL})">
+            <span class="badge-website-icon">
+                <i class="ti ti-world"></i>
+            </span>
+            <span class="badge-website-content">
+                <span class="badge-website-top">
+                    <span class="badge-website-pill"><i class="ti ti-sparkles"></i> New</span>
+                    <span class="badge-website-title">MageForge Website</span>
+                </span>
+                <span class="badge-website-sub">Docs, guides &amp; workflows →</span>
+            </span>
+            <span class="badge-website-arrow">
+                <i class="ti ti-arrow-up-right"></i>
+            </span>
+        </button>
     </div>
 
     ${
