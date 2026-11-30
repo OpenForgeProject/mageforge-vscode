@@ -107,6 +107,13 @@ suite('magento.ts unit tests', () => {
             assert.strictEqual(moduleUnderTest.getExecutionEnvironment(root), 'docker-compose');
         });
 
+        test('auto-detects docker-compose via compose.yaml', () => {
+            const root = createMagentoRoot();
+            fs.writeFileSync(path.join(root, 'compose.yaml'), '');
+            moduleUnderTest = loadModule({ 'mageforge.phpExecution': 'auto' });
+            assert.strictEqual(moduleUnderTest.getExecutionEnvironment(root), 'docker-compose');
+        });
+
         test('auto-detects lando', () => {
             const root = createMagentoRoot();
             fs.writeFileSync(path.join(root, '.lando.yml'), '');
@@ -187,13 +194,64 @@ suite('magento.ts unit tests', () => {
         });
 
         test('builds docker-compose command with custom service', () => {
+            mockRequire('node:child_process', {
+                spawnSync: (cmd: string) => ({ status: cmd === 'docker' ? 0 : 1 }),
+            });
+            try {
+                const root = createMagentoRoot();
+                moduleUnderTest = loadModule({
+                    'mageforge.phpExecution': 'docker-compose',
+                    'mageforge.dockerComposeService': 'app',
+                });
+                const line = moduleUnderTest.buildCommandLine(root, 'mageforge:theme:list');
+                assert.strictEqual(
+                    line,
+                    'docker compose exec app bin/magento mageforge:theme:list',
+                );
+            } finally {
+                mockRequire.stop('node:child_process');
+            }
+        });
+
+        test('falls back to legacy docker-compose binary when V2 is unavailable', () => {
+            mockRequire('node:child_process', {
+                spawnSync: (cmd: string) => ({ status: cmd === 'docker-compose' ? 0 : 1 }),
+            });
+            try {
+                const root = createMagentoRoot();
+                moduleUnderTest = loadModule({
+                    'mageforge.phpExecution': 'docker-compose',
+                    'mageforge.dockerComposeService': 'app',
+                });
+                const line = moduleUnderTest.buildCommandLine(root, 'mageforge:theme:list');
+                assert.strictEqual(
+                    line,
+                    'docker-compose exec app bin/magento mageforge:theme:list',
+                );
+            } finally {
+                mockRequire.stop('node:child_process');
+            }
+        });
+
+        test('falls back to php when phpBinary is empty or contains shell operators', () => {
             const root = createMagentoRoot();
             moduleUnderTest = loadModule({
-                'mageforge.phpExecution': 'docker-compose',
-                'mageforge.dockerComposeService': 'app',
+                'mageforge.phpExecution': 'local',
+                'mageforge.phpBinary': '   ',
             });
-            const line = moduleUnderTest.buildCommandLine(root, 'mageforge:theme:list');
-            assert.strictEqual(line, 'docker-compose exec app bin/magento mageforge:theme:list');
+            assert.strictEqual(
+                moduleUnderTest.buildCommandLine(root, 'mageforge:theme:list'),
+                'php bin/magento mageforge:theme:list',
+            );
+
+            moduleUnderTest = loadModule({
+                'mageforge.phpExecution': 'local',
+                'mageforge.phpBinary': 'php ; whoami',
+            });
+            assert.strictEqual(
+                moduleUnderTest.buildCommandLine(root, 'mageforge:theme:list'),
+                'php whoami bin/magento mageforge:theme:list',
+            );
         });
 
         test('quotes Windows-style paths safely', () => {
@@ -225,6 +283,75 @@ suite('magento.ts unit tests', () => {
             moduleUnderTest = loadModule({ 'mageforge.phpExecution': 'ddev' });
             const line = moduleUnderTest.buildComposerUpdateCommand(root, 'vendor/package');
             assert.strictEqual(line, 'ddev composer update vendor/package');
+        });
+    });
+
+    suite('execMageforge', () => {
+        test('passes -T to docker compose exec for non-interactive execution', async () => {
+            let capturedFile = '';
+            let capturedArgs: string[] = [];
+            mockRequire('node:child_process', {
+                spawnSync: (cmd: string) => ({ status: cmd === 'docker' ? 0 : 1 }),
+                execFile: (
+                    file: string,
+                    args: string[],
+                    _opts: unknown,
+                    cb: (err: Error | null, stdout: string, stderr: string) => void,
+                ) => {
+                    capturedFile = file;
+                    capturedArgs = args;
+                    cb(null, 'ok', '');
+                },
+            });
+            try {
+                const root = createMagentoRoot();
+                moduleUnderTest = loadModule({
+                    'mageforge.phpExecution': 'docker-compose',
+                    'mageforge.dockerComposeService': 'php',
+                });
+                const out = await moduleUnderTest.execMageforge(root, 'mageforge:theme:list');
+                assert.strictEqual(out, 'ok');
+                assert.strictEqual(capturedFile, 'docker');
+                assert.deepStrictEqual(capturedArgs, [
+                    'compose',
+                    'exec',
+                    '-T',
+                    'php',
+                    'bin/magento',
+                    'mageforge:theme:list',
+                ]);
+            } finally {
+                mockRequire.stop('node:child_process');
+            }
+        });
+
+        test('falls back to php binary when phpBinary is empty in execMageforge', async () => {
+            let capturedFile = '';
+            let capturedArgs: string[] = [];
+            mockRequire('node:child_process', {
+                execFile: (
+                    file: string,
+                    args: string[],
+                    _opts: unknown,
+                    cb: (err: Error | null, stdout: string, stderr: string) => void,
+                ) => {
+                    capturedFile = file;
+                    capturedArgs = args;
+                    cb(null, 'ok', '');
+                },
+            });
+            try {
+                const root = createMagentoRoot();
+                moduleUnderTest = loadModule({
+                    'mageforge.phpExecution': 'local',
+                    'mageforge.phpBinary': '',
+                });
+                await moduleUnderTest.execMageforge(root, 'mageforge:theme:list');
+                assert.strictEqual(capturedFile, 'php');
+                assert.deepStrictEqual(capturedArgs, ['bin/magento', 'mageforge:theme:list']);
+            } finally {
+                mockRequire.stop('node:child_process');
+            }
         });
     });
 });

@@ -46,7 +46,9 @@ export function getExecutionEnvironment(magentoRoot: string): ExecutionEnvironme
     }
     if (
         fs.existsSync(path.join(magentoRoot, 'docker-compose.yml')) ||
-        fs.existsSync(path.join(magentoRoot, 'docker-compose.yaml'))
+        fs.existsSync(path.join(magentoRoot, 'docker-compose.yaml')) ||
+        fs.existsSync(path.join(magentoRoot, 'compose.yml')) ||
+        fs.existsSync(path.join(magentoRoot, 'compose.yaml'))
     ) {
         return 'docker-compose';
     }
@@ -60,9 +62,53 @@ export function getExecutionEnvironment(magentoRoot: string): ExecutionEnvironme
  * Get the Docker Compose service name for PHP commands.
  */
 export function getDockerComposeService(): string {
-    return vscode.workspace
+    const configured = vscode.workspace
         .getConfiguration('mageforge')
         .get<string>('dockerComposeService', 'php');
+    return configured.trim() || 'php';
+}
+
+/**
+ * Safely parse a configured command string (e.g. `phpBinary`) into string tokens.
+ * Ignores shell operators/comments and falls back to `['php']` when empty.
+ */
+export function parseCommandParts(command: string): string[] {
+    const trimmed = command.trim();
+    if (!trimmed) {
+        return ['php'];
+    }
+    const parts = shellQuote
+        .parse(trimmed)
+        .filter((entry): entry is string => typeof entry === 'string' && entry.length > 0);
+    return parts.length > 0 ? parts : ['php'];
+}
+
+let cachedDockerComposeBase: string[] | undefined;
+
+/**
+ * Resolve the Docker Compose CLI invocation (`['docker', 'compose']` for V2,
+ * falling back to legacy `['docker-compose']` when V2 is not installed).
+ */
+export function getDockerComposeCommand(): string[] {
+    if (cachedDockerComposeBase) {
+        return cachedDockerComposeBase;
+    }
+
+    const { spawnSync } = require('node:child_process') as typeof import('node:child_process');
+    const v2 = spawnSync('docker', ['compose', 'version'], { stdio: 'ignore', timeout: 2000 });
+    if (v2.status === 0) {
+        cachedDockerComposeBase = ['docker', 'compose'];
+        return cachedDockerComposeBase;
+    }
+
+    const v1 = spawnSync('docker-compose', ['version'], { stdio: 'ignore', timeout: 2000 });
+    if (v1.status === 0) {
+        cachedDockerComposeBase = ['docker-compose'];
+        return cachedDockerComposeBase;
+    }
+
+    // Default to Docker Compose V2 when neither binary can be probed yet.
+    return ['docker', 'compose'];
 }
 
 /**
@@ -96,13 +142,13 @@ export function buildCommandLine(
             return buildLine(['ddev', 'php', 'bin/magento']);
         case 'docker-compose': {
             const service = getDockerComposeService();
-            return buildLine(['docker-compose', 'exec', service, 'bin/magento']);
+            return buildLine([...getDockerComposeCommand(), 'exec', service, 'bin/magento']);
         }
         case 'lando':
             return buildLine(['lando', 'php', 'bin/magento']);
         default: {
-            // phpBinary can be a full command like "docker-compose exec php" or just "php"
-            const phpParts = shellQuote.parse(phpBinary) as string[];
+            // phpBinary can be a full command like "docker compose exec php" or just "php"
+            const phpParts = parseCommandParts(phpBinary);
             return buildLine([...phpParts, 'bin/magento']);
         }
     }
@@ -124,7 +170,7 @@ export function buildComposerUpdateCommand(
         case 'docker-compose': {
             const service = getDockerComposeService();
             return shellQuote.quote([
-                'docker-compose',
+                ...getDockerComposeCommand(),
                 'exec',
                 service,
                 'composer',
@@ -178,8 +224,10 @@ export function execMageforge(
                 break;
             case 'docker-compose': {
                 const service = getDockerComposeService();
-                file = 'docker-compose';
-                finalArgs = ['exec', service, ...baseArgs];
+                const composeCmd = getDockerComposeCommand();
+                file = composeCmd[0];
+                // `-T` disables pseudo-TTY allocation so background execFile calls do not fail.
+                finalArgs = [...composeCmd.slice(1), 'exec', '-T', service, ...baseArgs];
                 break;
             }
             case 'lando':
@@ -187,8 +235,8 @@ export function execMageforge(
                 finalArgs = ['php', ...baseArgs];
                 break;
             default: {
-                // phpBinary may be a full command like "docker-compose exec php"
-                const parts = shellQuote.parse(phpBinary) as string[];
+                // phpBinary may be a full command like "docker compose exec -T php"
+                const parts = parseCommandParts(phpBinary);
                 file = parts[0];
                 finalArgs = [...parts.slice(1), ...baseArgs];
                 break;
