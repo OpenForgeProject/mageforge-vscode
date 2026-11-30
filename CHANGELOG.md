@@ -3,6 +3,47 @@
 All changes to the MageForge extension will be documented here.
 If you have questions, feature requests or problems with this extention, please create an [issue on GitHub](https://github.com/OpenForgeProject/mageforge-vscode/issues).
 
+## [0.11.0](https://github.com/OpenForgeProject/mageforge-vscode/compare/v0.10.0...v0.11.0) (2026-11-30)
+
+
+### Features
+
+* ✨ highlight the new MageForge website with a prominent sidebar banner ([02d8bdb](https://github.com/OpenForgeProject/mageforge-vscode/commit/02d8bdbb8f2a5e975125ec64f61a14e88f7b88f4))
+* 🌐 add a direct badge link to the MageForge website in the sidebar ([6b20027](https://github.com/OpenForgeProject/mageforge-vscode/commit/6b2002779edf72c6209365f562a17ea2dcee923e))
+
+
+### Bug Fixes
+
+* 🎨 display all quick action icons and open the feature request form ([d95125a](https://github.com/OpenForgeProject/mageforge-vscode/commit/d95125a984e8ad14a73bea601b2b9072ac20d9b1))
+* 🏷️ prevent false update alerts when CLI versions start with v ([2adfe3c](https://github.com/OpenForgeProject/mageforge-vscode/commit/2adfe3c1c83b330004df6b1fdd768c7c25eca476))
+* 🐳 support Docker Compose V2 and non-interactive PHP commands reliably ([96d7bd6](https://github.com/OpenForgeProject/mageforge-vscode/commit/96d7bd664581db9598e2d73693a0eb376678dbff))
+* 📂 support relative Magento root paths and cross-platform template overrides ([e8eb7e3](https://github.com/OpenForgeProject/mageforge-vscode/commit/e8eb7e3df0ad01f36c189fd98999b9fd12ee37d1))
+* 🔒 safely render quick actions and changelog release details ([d4a05f0](https://github.com/OpenForgeProject/mageforge-vscode/commit/d4a05f004075a5d91a58769068befae91adcbc2b))
+* 🧩 keep quick actions consistent when removing or reordering items ([663875a](https://github.com/OpenForgeProject/mageforge-vscode/commit/663875aa3d80848f88b0420e22e997e3029e612e))
+* 🧹 pass the selected theme when running Theme: Clean from the context menu ([04683b4](https://github.com/OpenForgeProject/mageforge-vscode/commit/04683b424fd6323ab112d23ad5cad7a32f28182e))
+
+
+### Performance Improvements
+
+* 📦 bundle icons for offline use and enforce HTTPS quick action links ([3e94b47](https://github.com/OpenForgeProject/mageforge-vscode/commit/3e94b47f9be26f2d65c5795649ab2231a972a137))
+* 🚀 check MageForge CLI updates faster with cached native requests ([ed6e392](https://github.com/OpenForgeProject/mageforge-vscode/commit/ed6e3924ddf0512eb29d721c2856c0f6b9ba2aff))
+
+
+### Code Refactoring
+
+* ⚡ clean up webview listeners and prevent outdated command reloads ([8136847](https://github.com/OpenForgeProject/mageforge-vscode/commit/813684725156f32cc58f1bbd6548cd9a815bcda5))
+
+
+### Maintenance
+
+* 🧹 slim down extension package and update documentation ([5c140bf](https://github.com/OpenForgeProject/mageforge-vscode/commit/5c140bf3b3ac80257880a0733e29b8414463c9dd))
+* **deps-dev:** bump the dev-dependencies group across 1 directory with 6 updates ([d9b0ed3](https://github.com/OpenForgeProject/mageforge-vscode/commit/d9b0ed3f16f32d7a5859487ff33e38e9dcefb4d8))
+* **deps-dev:** bump the dev-dependencies group across 1 directory with 6 updates ([e4020c7](https://github.com/OpenForgeProject/mageforge-vscode/commit/e4020c7a794df3aa74a4f8e5ada3d9e84baaf0f8))
+* **deps-dev:** bump the dev-dependencies group with 6 updates ([bf86bbc](https://github.com/OpenForgeProject/mageforge-vscode/commit/bf86bbc4aaa17ae2254c50fa03fe4c89a8e175ca))
+* **deps-dev:** bump the dev-dependencies group with 6 updates ([3c68c74](https://github.com/OpenForgeProject/mageforge-vscode/commit/3c68c74861fcd10e75f45299e5ff08a5dbfa0d47))
+* **deps:** bump shell-quote from 1.10.0 to 1.12.0 ([3447e01](https://github.com/OpenForgeProject/mageforge-vscode/commit/3447e012fafaa2b12df8fa5e0f92c66964e8986c))
+* **deps:** bump shell-quote from 1.10.0 to 1.12.0 ([73594f9](https://github.com/OpenForgeProject/mageforge-vscode/commit/73594f9b2d4e12c6eea0d0701361261bcbf37657))
+
 ## [0.10.0](https://github.com/OpenForgeProject/mageforge-vscode/compare/v0.9.0...v0.10.0) (2026-08-26)
 
 
