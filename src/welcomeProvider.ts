@@ -183,7 +183,9 @@ export class WelcomeViewProvider implements vscode.WebviewViewProvider {
 
         try {
             installedVersion = await this.withTimeout(this.getMageforgeVersion(magentoRoot), 2000);
-            isDev = installedVersion?.startsWith('dev-') ?? false;
+            isDev =
+                (installedVersion?.startsWith('dev-') || installedVersion?.endsWith('-dev')) ??
+                false;
             latestVersion = isDev
                 ? undefined
                 : await this.withTimeout(this.getLatestMageforgeVersion(), 5000);
@@ -230,11 +232,12 @@ export class WelcomeViewProvider implements vscode.WebviewViewProvider {
         const installedJson = path.join(magentoRoot, 'vendor', 'composer', 'installed.json');
         try {
             const raw = await fs.promises.readFile(installedJson, 'utf8');
-            const data = JSON.parse(raw) as {
-                packages?: { name: string; version: string }[];
-            };
-            const pkg = data.packages?.find((p) => p.name === 'openforgeproject/mageforge');
-            return pkg?.version;
+            const parsed = JSON.parse(raw) as
+                | { name: string; version: string }[]
+                | { packages?: { name: string; version: string }[] };
+            const packages = Array.isArray(parsed) ? parsed : parsed.packages;
+            const pkg = packages?.find((p) => p.name === 'openforgeproject/mageforge');
+            return pkg?.version?.replace(/^v/i, '');
         } catch {
             return undefined;
         }
@@ -302,7 +305,12 @@ export class WelcomeViewProvider implements vscode.WebviewViewProvider {
     }
 
     private isOutdated(installed: string, latest: string): boolean {
-        const parse = (v: string) => v.split('.').map((n) => parseInt(n, 10) || 0);
+        const parse = (v: string) =>
+            v
+                .replace(/^v/i, '')
+                .split('-')[0]
+                .split('.')
+                .map((n) => parseInt(n, 10) || 0);
         const [iMajor, iMinor, iPatch] = parse(installed);
         const [lMajor, lMinor, lPatch] = parse(latest);
         if (lMajor !== iMajor) {

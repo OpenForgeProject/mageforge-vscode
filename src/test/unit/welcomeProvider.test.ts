@@ -311,5 +311,27 @@ suite('welcomeProvider.ts unit tests', () => {
         assert.strictEqual((provider as any).isOutdated('1.2.3', '2.0.0'), true);
         assert.strictEqual((provider as any).isOutdated('1.2.3', '1.2.3'), false);
         assert.strictEqual((provider as any).isOutdated('1.2.3', '1.2.2'), false);
+        assert.strictEqual((provider as any).isOutdated('v1.2.3', '1.2.3'), false);
+        assert.strictEqual((provider as any).isOutdated('v1.2.2', 'v1.2.3'), true);
+    });
+
+    test('strips leading v from installed.json version', async () => {
+        const root = createMagentoRoot();
+        fs.mkdirSync(path.join(root, 'vendor', 'composer'), { recursive: true });
+        fs.writeFileSync(
+            path.join(root, 'vendor', 'composer', 'installed.json'),
+            JSON.stringify({
+                packages: [{ name: 'openforgeproject/mageforge', version: 'v1.4.0' }],
+            }),
+        );
+
+        const { WelcomeViewProvider } = loadWelcomeProvider({
+            getMagentoRoot: () => root,
+            getExecutionEnvironment: () => 'local',
+        });
+
+        const provider = new WelcomeViewProvider({ fsPath: '/ext' } as import('vscode').Uri);
+        const version = await (provider as any).getMageforgeVersion(root);
+        assert.strictEqual(version, '1.4.0');
     });
 });
