@@ -1,7 +1,6 @@
 import * as vscode from 'vscode';
 import { getMagentoRoot, getExecutionEnvironment } from './magento';
 import { isAllowedExternalUrl } from './url';
-import { execFile } from 'node:child_process';
 import * as fs from 'node:fs';
 import * as path from 'node:path';
 
@@ -92,12 +91,20 @@ const MAGEFORGE_ISSUES_URL = 'https://github.com/OpenForgeProject/mageforge/issu
 const EXTENSION_ISSUES_URL = 'https://github.com/OpenForgeProject/mageforge-vscode/issues';
 const WEBSITE_URL = 'https://github.com/OpenForgeProject/mageforge';
 
+const LATEST_VERSION_TTL_MS = 15 * 60 * 1000;
+let cachedLatestVersion: { version: string; expiresAt: number } | undefined;
+
+export function resetLatestVersionCache(): void {
+    cachedLatestVersion = undefined;
+}
+
 /**
  * Webview-based welcome view shown at the top of the MageForge sidebar.
  * Displays the MageForge header logo, project status, quick actions and links.
  */
 export class WelcomeViewProvider implements vscode.WebviewViewProvider {
     public static readonly viewType = 'mageforge.welcome';
+    private inflightLatestVersion: Promise<string | undefined> | undefined;
 
     constructor(private readonly extensionUri: vscode.Uri) {}
 
@@ -259,64 +266,73 @@ export class WelcomeViewProvider implements vscode.WebviewViewProvider {
     }
 
     private async getLatestMageforgeVersion(): Promise<string | undefined> {
-        const apiVersion = await this.getLatestMageforgeVersionFromApi();
-        if (apiVersion) {
-            return apiVersion;
+        const now = Date.now();
+        if (cachedLatestVersion && cachedLatestVersion.expiresAt > now) {
+            return cachedLatestVersion.version;
         }
-        // Fall back to the release redirect page when the API rate limit is exceeded.
-        return this.getLatestMageforgeVersionFromRedirect();
+
+        if (this.inflightLatestVersion) {
+            return this.inflightLatestVersion;
+        }
+
+        this.inflightLatestVersion = (async () => {
+            const version =
+                (await this.getLatestMageforgeVersionFromApi()) ??
+                // Fall back to the release redirect page when the API rate limit is exceeded.
+                (await this.getLatestMageforgeVersionFromRedirect());
+            if (version) {
+                cachedLatestVersion = {
+                    version,
+                    expiresAt: Date.now() + LATEST_VERSION_TTL_MS,
+                };
+            }
+            return version;
+        })().finally(() => {
+            this.inflightLatestVersion = undefined;
+        });
+
+        return this.inflightLatestVersion;
     }
 
     private async getLatestMageforgeVersionFromApi(): Promise<string | undefined> {
-        return new Promise((resolve) => {
-            execFile(
-                'curl',
-                [
-                    '-s',
-                    '-A',
-                    'mageforge-vscode',
-                    '--max-time',
-                    '3',
-                    'https://api.github.com/repos/OpenForgeProject/mageforge/releases/latest',
-                ],
-                (error, stdout) => {
-                    if (error) {
-                        resolve(undefined);
-                        return;
-                    }
-                    try {
-                        const data = JSON.parse(stdout) as { tag_name?: string };
-                        resolve(data.tag_name?.replace(/^v/, ''));
-                    } catch {
-                        resolve(undefined);
-                    }
+        try {
+            const response = await fetch(
+                'https://api.github.com/repos/OpenForgeProject/mageforge/releases/latest',
+                {
+                    headers: {
+                        'User-Agent': 'mageforge-vscode',
+                        Accept: 'application/vnd.github+json',
+                    },
+                    signal: AbortSignal.timeout(3000),
                 },
             );
-        });
+            if (!response.ok) {
+                return undefined;
+            }
+            const data = (await response.json()) as { tag_name?: string };
+            return data.tag_name?.replace(/^v/i, '');
+        } catch {
+            return undefined;
+        }
     }
 
     private async getLatestMageforgeVersionFromRedirect(): Promise<string | undefined> {
-        return new Promise((resolve) => {
-            execFile(
-                'curl',
-                [
-                    '-sI',
-                    '-A',
-                    'mageforge-vscode',
-                    '--max-time',
-                    '3',
-                    'https://github.com/OpenForgeProject/mageforge/releases/latest',
-                ],
-                (error, stdout) => {
-                    if (error) {
-                        resolve(undefined);
-                        return;
-                    }
-                    const match = stdout.match(/location:\s*.*\/tag\/v?([^\s/]+)/i);
-                    resolve(match?.[1]);
+        try {
+            const response = await fetch(
+                'https://github.com/OpenForgeProject/mageforge/releases/latest',
+                {
+                    method: 'HEAD',
+                    redirect: 'manual',
+                    headers: { 'User-Agent': 'mageforge-vscode' },
+                    signal: AbortSignal.timeout(3000),
                 },
             );
-        });
+            const location = response.headers.get('location') ?? response.url;
+            const match = location.match(/\/tag\/v?([^\s/?#]+)/i);
+            return match?.[1];
+        } catch {
+            return undefined;
+        }
     }
 
     private isOutdated(installed: string, latest: string): boolean {

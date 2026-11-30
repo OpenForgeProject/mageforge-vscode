@@ -209,7 +209,7 @@ suite('welcomeProvider.ts unit tests', () => {
         assert.ok(!view.webview.html.includes('class="action-remove"'));
     });
 
-    test('handles webviewReady message by sending version info', async () => {
+    test('handles webviewReady message by sending version info and caches latest release lookup', async () => {
         const root = createMagentoRoot();
         fs.mkdirSync(path.join(root, 'vendor', 'composer'), { recursive: true });
         fs.writeFileSync(
@@ -219,28 +219,80 @@ suite('welcomeProvider.ts unit tests', () => {
             }),
         );
 
-        const { WelcomeViewProvider } = loadWelcomeProvider({
-            getMagentoRoot: () => root,
-            getExecutionEnvironment: () => 'local',
-        });
+        let fetchCalls = 0;
+        const originalFetch = globalThis.fetch;
+        globalThis.fetch = (async () => {
+            fetchCalls++;
+            return {
+                ok: true,
+                json: async () => ({ tag_name: 'v1.3.0' }),
+            } as Response;
+        }) as typeof fetch;
 
-        const provider = new WelcomeViewProvider({ fsPath: '/ext' } as import('vscode').Uri);
-        const view = createMockWebviewView();
-        await provider.resolveWebviewView(view as unknown as import('vscode').WebviewView);
+        try {
+            const { WelcomeViewProvider, resetLatestVersionCache } = loadWelcomeProvider({
+                getMagentoRoot: () => root,
+                getExecutionEnvironment: () => 'local',
+            });
+            resetLatestVersionCache();
 
-        assert.ok(view.webview.onDidReceiveMessageHandler);
-        view.webview.onDidReceiveMessageHandler!({ type: 'webviewReady' });
+            const provider = new WelcomeViewProvider({ fsPath: '/ext' } as import('vscode').Uri);
+            const view = createMockWebviewView();
+            await provider.resolveWebviewView(view as unknown as import('vscode').WebviewView);
 
-        // Wait for async version check with a small poll. The version check
-        // spawns curl, which can be slow on some runs, so we allow extra time.
-        let versionMessage = view.webview.messages.find((m) => m.type === 'versionInfo');
-        for (let i = 0; i < 200 && !versionMessage; i++) {
-            await new Promise((resolve) => setTimeout(resolve, 10));
-            versionMessage = view.webview.messages.find((m) => m.type === 'versionInfo');
+            assert.ok(view.webview.onDidReceiveMessageHandler);
+            view.webview.onDidReceiveMessageHandler!({ type: 'webviewReady' });
+
+            let versionMessage = view.webview.messages.find((m) => m.type === 'versionInfo');
+            for (let i = 0; i < 50 && !versionMessage; i++) {
+                await new Promise((resolve) => setTimeout(resolve, 10));
+                versionMessage = view.webview.messages.find((m) => m.type === 'versionInfo');
+            }
+
+            assert.ok(versionMessage, `messages: ${JSON.stringify(view.webview.messages)}`);
+            assert.strictEqual(versionMessage.mageforge, '1.2.3');
+            assert.strictEqual(versionMessage.latest, '1.3.0');
+            assert.strictEqual(versionMessage.outdated, true);
+            assert.strictEqual(fetchCalls, 1);
+
+            // A second visibility/ready refresh should use the in-memory TTL cache.
+            view.webview.onDidReceiveMessageHandler!({ type: 'webviewReady' });
+            await new Promise((resolve) => setTimeout(resolve, 20));
+            assert.strictEqual(fetchCalls, 1);
+        } finally {
+            globalThis.fetch = originalFetch;
         }
+    });
 
-        assert.ok(versionMessage, `messages: ${JSON.stringify(view.webview.messages)}`);
-        assert.strictEqual(versionMessage.mageforge, '1.2.3');
+    test('falls back to GitHub release redirect when API call fails', async () => {
+        const originalFetch = globalThis.fetch;
+        globalThis.fetch = (async (input: string | URL | Request) => {
+            const url = typeof input === 'string' ? input : input.toString();
+            if (url.includes('api.github.com')) {
+                return { ok: false } as Response;
+            }
+            return {
+                ok: false,
+                url,
+                headers: new Headers({
+                    location: 'https://github.com/OpenForgeProject/mageforge/releases/tag/v1.5.0',
+                }),
+            } as Response;
+        }) as typeof fetch;
+
+        try {
+            const { WelcomeViewProvider, resetLatestVersionCache } = loadWelcomeProvider({
+                getMagentoRoot: () => undefined,
+                getExecutionEnvironment: () => 'local',
+            });
+            resetLatestVersionCache();
+
+            const provider = new WelcomeViewProvider({ fsPath: '/ext' } as import('vscode').Uri);
+            const latest = await (provider as any).getLatestMageforgeVersion();
+            assert.strictEqual(latest, '1.5.0');
+        } finally {
+            globalThis.fetch = originalFetch;
+        }
     });
 
     test('webview message with url opens external link', async () => {
