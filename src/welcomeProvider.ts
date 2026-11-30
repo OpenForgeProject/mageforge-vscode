@@ -86,11 +86,12 @@ function isValidQuickAction(action: unknown): action is QuickAction {
     return true;
 }
 
+const WEBSITE_URL = 'https://openforgeproject.github.io/mageforge/';
 const DOCS_URL = 'https://github.com/OpenForgeProject/mageforge/blob/main/docs/';
 const CHANGELOG_URL = 'https://github.com/OpenForgeProject/mageforge-vscode/blob/main/CHANGELOG.md';
 const MAGEFORGE_ISSUES_URL = 'https://github.com/OpenForgeProject/mageforge/issues';
 const EXTENSION_ISSUES_URL = 'https://github.com/OpenForgeProject/mageforge-vscode/issues';
-const WEBSITE_URL = 'https://github.com/OpenForgeProject/mageforge';
+const GITHUB_URL = 'https://github.com/OpenForgeProject/mageforge';
 
 const LATEST_VERSION_TTL_MS = 15 * 60 * 1000;
 let cachedLatestVersion: { version: string; expiresAt: number } | undefined;
@@ -499,6 +500,26 @@ export class WelcomeViewProvider implements vscode.WebviewViewProvider {
             color: var(--vscode-badge-foreground);
             flex: 0 1 auto;
         }
+        .badge-website {
+            background: color-mix(in srgb, var(--accent) 18%, transparent);
+            color: var(--accent);
+            border: 1px solid color-mix(in srgb, var(--accent) 40%, transparent);
+            font-family: inherit;
+            cursor: pointer;
+            text-decoration: none;
+            transition: background 0.15s ease, border-color 0.15s ease, transform 0.1s ease;
+        }
+        .badge-website:hover {
+            background: color-mix(in srgb, var(--accent) 28%, transparent);
+            border-color: var(--accent);
+            transform: translateY(-1px);
+        }
+        .badge-website:active {
+            transform: translateY(0);
+        }
+        .badge-website .ti {
+            font-size: 13px;
+        }
         .badge-ddev {
             background: color-mix(in srgb, #8957e5 25%, transparent);
             color: var(--vscode-charts-purple, #b180d7);
@@ -739,15 +760,19 @@ export class WelcomeViewProvider implements vscode.WebviewViewProvider {
         <img id="logo-light" class="logo hidden" src="${sloganLightUri}" alt="MageForge">
         <img id="logo-dark" class="logo hidden" src="${sloganDarkUri}" alt="MageForge">
         <p class="tagline">Frontend workflow automation for Magento 2</p>
-        ${
-            magentoRoot
-                ? `<div class="status">
-                    ${envBadge}
+        <div class="status">
+            <button class="badge badge-website" data-url="${WEBSITE_URL}" title="Open MageForge Website">
+                <i class="ti ti-world"></i>
+                <span>Website</span>
+            </button>
+            ${
+                magentoRoot
+                    ? `${envBadge}
                     <span id="badge-version" class="badge badge-version loading"></span>
-                    <button id="btn-update" class="badge badge-update hidden" data-command="mageforge.updateMageforge">Update</button>
-                </div>`
-                : ''
-        }
+                    <button id="btn-update" class="badge badge-update hidden" data-command="mageforge.updateMageforge">Update</button>`
+                    : ''
+            }
+        </div>
     </div>
 
     ${
@@ -767,11 +792,12 @@ export class WelcomeViewProvider implements vscode.WebviewViewProvider {
     <div class="section">
         <h2>Resources</h2>
         <div class="links">
+            <a href="${WEBSITE_URL}">MageForge Website</a>
             <a href="${DOCS_URL}">Documentation</a>
             <a href="${CHANGELOG_URL}">Changelog</a>
             <a href="${EXTENSION_ISSUES_URL}">Report Extension Issue</a>
             <a href="${MAGEFORGE_ISSUES_URL}">Report MageForge Issue</a>
-            <a href="${WEBSITE_URL}">MageForge on GitHub</a>
+            <a href="${GITHUB_URL}">MageForge on GitHub</a>
         </div>
     </div>
 
