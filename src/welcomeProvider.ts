@@ -19,7 +19,7 @@ const DEFAULT_QUICK_ACTIONS: QuickAction[] = [
     { label: 'Hyvä Check', command: 'mageforge.hyva.compatibilityCheck', icon: 'checklist' },
     {
         label: 'Feature Request',
-        url: 'https://github.com/OpenForgeProject/mageforge-vscode/issues/new?template=feature_request.md',
+        url: 'https://github.com/OpenForgeProject/mageforge-vscode/issues/new?template=feature_request.yml',
         icon: 'bulb',
     },
     {
@@ -356,7 +356,7 @@ export class WelcomeViewProvider implements vscode.WebviewViewProvider {
         const actionButtons = getQuickActions()
             .map((action, index) => {
                 const escapedLabel = escapeHtml(action.label);
-                const escapedIcon = escapeHtmlAttribute(action.icon.replace(/[^a-zA-Z0-9_-]/g, ''));
+                const escapedIcon = escapeHtmlAttribute(resolveTablerIcon(action.icon));
                 const commandAttr = action.command
                     ? `data-command="${escapeHtmlAttribute(action.command)}"`
                     : '';
@@ -952,6 +952,18 @@ export class WelcomeViewProvider implements vscode.WebviewViewProvider {
 </body>
 </html>`;
     }
+}
+
+const LEGACY_TABLER_ICON_ALIASES: Record<string, string> = {
+    'list-unordered': 'list',
+    pulse: 'heartbeat',
+    info: 'info-circle',
+    'symbol-color': 'palette',
+};
+
+function resolveTablerIcon(icon: string): string {
+    const sanitized = icon.replace(/[^a-zA-Z0-9_-]/g, '');
+    return LEGACY_TABLER_ICON_ALIASES[sanitized] ?? sanitized;
 }
 
 function escapeHtml(text: string): string {

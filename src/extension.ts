@@ -240,34 +240,33 @@ async function settingsQuickActions(): Promise<void> {
 
 /**
  * Let the user pick a Tabler icon for the new quick action.
- * Defaults to the command's suggested icon.
  */
 async function pickQuickActionIcon(commandLabel: string): Promise<string | undefined> {
     const icons = [
-        { label: 'Hammer', icon: 'hammer' },
-        { label: 'Eye', icon: 'eye' },
-        { label: 'Search', icon: 'search' },
-        { label: 'Checklist', icon: 'checklist' },
-        { label: 'Tools', icon: 'tools' },
-        { label: 'Trash', icon: 'trash' },
-        { label: 'List', icon: 'list-unordered' },
-        { label: 'Copy', icon: 'copy' },
-        { label: 'Cloud Download', icon: 'cloud-download' },
-        { label: 'Pulse', icon: 'pulse' },
-        { label: 'Info', icon: 'info' },
-        { label: 'Star', icon: 'star' },
-        { label: 'Bulb', icon: 'bulb' },
-        { label: 'Color', icon: 'symbol-color' },
-        { label: 'Refresh', icon: 'refresh' },
-        { label: 'Shield', icon: 'shield' },
-        { label: 'Package', icon: 'package' },
-        { label: 'Rocket', icon: 'rocket' },
-        { label: 'Settings', icon: 'settings' },
-        { label: 'Terminal', icon: 'terminal' },
+        { label: 'Hammer', codicon: 'tools', icon: 'hammer' },
+        { label: 'Eye', codicon: 'eye', icon: 'eye' },
+        { label: 'Search', codicon: 'search', icon: 'search' },
+        { label: 'Checklist', codicon: 'checklist', icon: 'checklist' },
+        { label: 'Tools', codicon: 'tools', icon: 'tools' },
+        { label: 'Trash', codicon: 'trash', icon: 'trash' },
+        { label: 'List', codicon: 'list-unordered', icon: 'list' },
+        { label: 'Copy', codicon: 'copy', icon: 'copy' },
+        { label: 'Cloud Download', codicon: 'cloud-download', icon: 'cloud-download' },
+        { label: 'Pulse', codicon: 'pulse', icon: 'heartbeat' },
+        { label: 'Info', codicon: 'info', icon: 'info-circle' },
+        { label: 'Star', codicon: 'star', icon: 'star' },
+        { label: 'Bulb', codicon: 'lightbulb', icon: 'bulb' },
+        { label: 'Color', codicon: 'symbol-color', icon: 'palette' },
+        { label: 'Refresh', codicon: 'refresh', icon: 'refresh' },
+        { label: 'Shield', codicon: 'shield', icon: 'shield' },
+        { label: 'Package', codicon: 'package', icon: 'package' },
+        { label: 'Rocket', codicon: 'rocket', icon: 'rocket' },
+        { label: 'Settings', codicon: 'settings-gear', icon: 'settings' },
+        { label: 'Terminal', codicon: 'terminal', icon: 'terminal' },
     ];
 
     const choices = icons.map((item) => ({
-        label: `$(${item.icon}) ${item.label}`,
+        label: `$(${item.codicon}) ${item.label}`,
         icon: item.icon,
     }));
 

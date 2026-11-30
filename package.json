@@ -85,7 +85,7 @@
                         },
                         {
                             "label": "Feature Request",
-                            "url": "https://github.com/OpenForgeProject/mageforge-vscode/issues/new?template=feature_request.md",
+                            "url": "https://github.com/OpenForgeProject/mageforge-vscode/issues/new?template=feature_request.yml",
                             "icon": "bulb"
                         },
                         {
@@ -265,7 +265,7 @@
                 "command": "mageforge.settingsQuickActions",
                 "title": "Quick Actions Settings",
                 "category": "MageForge",
-                "icon": "$(settings)"
+                "icon": "$(settings-gear)"
             },
             {
                 "command": "mageforge.template.overrideFile",

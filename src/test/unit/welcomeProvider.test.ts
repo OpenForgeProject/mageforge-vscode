@@ -88,6 +88,33 @@ suite('welcomeProvider.ts unit tests', () => {
 
         assert.ok(view.webview.html.includes('Build Theme'));
         assert.ok(view.webview.html.includes('Feature Request'));
+        assert.ok(view.webview.html.includes('template=feature_request.yml'));
+        assert.ok(!view.webview.html.includes('template=feature_request.md'));
+    });
+
+    test('maps legacy codicon names to valid Tabler icons', async () => {
+        const vscode = require('vscode');
+        vscode.workspace.getConfiguration = () => ({
+            get: <T>(_key: string, defaultValue?: T): T =>
+                [
+                    { label: 'Themes', command: 'mageforge.theme.list', icon: 'list-unordered' },
+                    { label: 'Tokens', command: 'mageforge.hyva.tokens', icon: 'symbol-color' },
+                ] as unknown as T,
+        });
+
+        const { WelcomeViewProvider } = loadWelcomeProvider({
+            getMagentoRoot: () => createMagentoRoot(),
+            getExecutionEnvironment: () => 'local',
+        });
+
+        const provider = new WelcomeViewProvider({ fsPath: '/ext' } as import('vscode').Uri);
+        const view = createMockWebviewView();
+        await provider.resolveWebviewView(view as unknown as import('vscode').WebviewView);
+
+        assert.ok(view.webview.html.includes('ti-list'));
+        assert.ok(!view.webview.html.includes('ti-list-unordered'));
+        assert.ok(view.webview.html.includes('ti-palette'));
+        assert.ok(!view.webview.html.includes('ti-symbol-color'));
     });
 
     test('filters invalid quick actions from settings', async () => {
