@@ -3,6 +3,14 @@
 All changes to the MageForge extension will be documented here.
 If you have questions, feature requests or problems with this extention, please create an [issue on GitHub](https://github.com/OpenForgeProject/mageforge-vscode/issues).
 
+## [0.11.1](https://github.com/OpenForgeProject/mageforge-vscode/compare/v0.11.0...v0.11.1) (2026-12-17)
+
+
+### Maintenance
+
+* **deps-dev:** bump the dev-dependencies group across 1 directory with 8 updates ([dd77c70](https://github.com/OpenForgeProject/mageforge-vscode/commit/dd77c7019ef78804b28854845452976ce89a421d))
+* **deps-dev:** bump the dev-dependencies group across 1 directory with 8 updates ([0181857](https://github.com/OpenForgeProject/mageforge-vscode/commit/018185733c25d81326905fe6ab7a05aefe7c3f2f))
+
 ## [0.11.0](https://github.com/OpenForgeProject/mageforge-vscode/compare/v0.10.0...v0.11.0) (2026-11-30)
 
 
